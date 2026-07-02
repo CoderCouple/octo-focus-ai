@@ -12,6 +12,7 @@ export * from "./meetings";
 export * from "./components";
 export * from "./figures";
 export * from "./sharing";
+export * from "./compositions";
 export * from "./agents";
 export * from "./audit";
 export * from "./preferences";

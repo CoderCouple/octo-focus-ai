@@ -36,6 +36,8 @@ export const ID_PREFIXES = {
   meeting: "mtg",
   component: "cmp",
   figure: "fig",
+  composition: "cps",
+  compositionMessage: "cmm",
 } as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];

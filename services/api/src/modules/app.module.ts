@@ -11,6 +11,7 @@ import { CanvasesModule } from "./canvases.module";
 import { CliTokensModule } from "./cli-tokens.module";
 import { ComponentResourceModule } from "./component-resource.module";
 import { ComponentsModule } from "./components.module";
+import { CompositionsModule } from "./compositions.module";
 import { FigureResourceModule } from "./figure-resource.module";
 import { HealthModule } from "./health.module";
 import { MeModule } from "./me.module";
@@ -37,6 +38,7 @@ import { WorkspacesModule } from "./workspaces.module";
     MeetingsModule,
     ComponentsModule,
     ComponentResourceModule,
+    CompositionsModule,
     FigureResourceModule,
     SharingModule,
     PublishModule,

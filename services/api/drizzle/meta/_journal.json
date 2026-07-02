@@ -64,6 +64,13 @@
       "when": 1782502187241,
       "tag": "0008_fluffy_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1782974111952,
+      "tag": "0009_curvy_scrambler",
+      "breakpoints": true
     }
   ]
 }
