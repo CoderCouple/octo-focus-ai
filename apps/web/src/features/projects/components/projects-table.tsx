@@ -248,7 +248,7 @@ export function ProjectsTable({
           onValueChange={(v) => v && setStatus(v as StatusFilter)}
           variant="outline"
           size="sm"
-          className="hidden gap-2 **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @4xl/main:flex"
+          className="hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @4xl/main:flex"
         >
           <ToggleGroupItem value="all">
             All <Badge variant="secondary">{counts.all}</Badge>
