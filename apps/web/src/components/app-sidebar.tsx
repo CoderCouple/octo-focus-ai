@@ -8,6 +8,7 @@ import {
   Settings,
   Sparkles,
   Video,
+  Wand2,
 } from "lucide-react";
 import * as React from "react";
 
@@ -34,6 +35,7 @@ export function AppSidebar({ workspace, memberships, user, ...props }: AppSideba
     { title: "Notes", url: "/workspace/notes", icon: FileText },
     { title: "Canvas", url: "/workspace/canvas", icon: LayoutGrid },
     { title: "Composer", url: "/workspace/composer", icon: Sparkles },
+    { title: "Transformer", url: "/workspace/transformer", icon: Wand2 },
     { title: "Meetings", url: "/workspace/meetings", icon: Video },
     { title: "Components", url: "/workspace/components", icon: Blocks },
     { title: "Settings", url: "/workspace/settings", icon: Settings },

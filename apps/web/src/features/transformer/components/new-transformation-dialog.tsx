@@ -1,0 +1,206 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { uploadFileClientApi } from "../api/transformer-client-api";
+import { useCreateTransformation, useTransformationTemplates } from "../hooks/use-transformer";
+import type { CreateTransformationRequest, SourceKind } from "../types";
+
+export interface NewTransformationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  workspaceId: string;
+  /** Pre-fill the project attachment (when opened from the project pane). */
+  projectId?: string;
+}
+
+export function NewTransformationDialog({
+  open,
+  onOpenChange,
+  workspaceId,
+  projectId,
+}: NewTransformationDialogProps) {
+  const router = useRouter();
+  const { data: templates = [] } = useTransformationTemplates(workspaceId);
+  const create = useCreateTransformation(workspaceId);
+
+  const [templateId, setTemplateId] = useState<string>("");
+  const [tab, setTab] = useState<SourceKind>("text");
+  const [text, setText] = useState("");
+  const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Default to Quiz on first template load.
+  if (!templateId && templates.length > 0) {
+    const preferred =
+      templates.find((t) => t.outputKind === "quiz") ?? templates[0];
+    if (preferred) setTemplateId(preferred.id);
+  }
+
+  function reset() {
+    setText("");
+    setUrl("");
+    setFile(null);
+    setIsSubmitting(false);
+  }
+
+  async function handleSubmit() {
+    if (!templateId) {
+      toast.error("Pick an output type.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      let source: CreateTransformationRequest["source"];
+      if (tab === "text") {
+        if (!text.trim()) {
+          toast.error("Paste some text to transform.");
+          setIsSubmitting(false);
+          return;
+        }
+        source = { kind: "text", text };
+      } else if (tab === "url") {
+        if (!url.trim()) {
+          toast.error("Enter a URL.");
+          setIsSubmitting(false);
+          return;
+        }
+        source = { kind: "url", url };
+      } else if (tab === "file") {
+        if (!file) {
+          toast.error("Choose a file.");
+          setIsSubmitting(false);
+          return;
+        }
+        const uploaded = await uploadFileClientApi(file);
+        source = { kind: "file", fileText: uploaded.fileText, fileMeta: uploaded.fileMeta };
+      } else {
+        toast.error("This source type is coming soon.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      const row = await create.mutateAsync({
+        workspaceId,
+        ...(projectId ? { projectId } : {}),
+        templateId,
+        source,
+      });
+      toast.success("Transformation started");
+      onOpenChange(false);
+      reset();
+      router.push(`/transformer/${row.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to create");
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New transformation</DialogTitle>
+          <DialogDescription>
+            Turn a source into a quiz, flashcards, an infographic, a mind map, or a
+            summary.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="xfm-template">Output</Label>
+            <Select value={templateId} onValueChange={setTemplateId}>
+              <SelectTrigger id="xfm-template">
+                <SelectValue placeholder="Pick an output type" />
+              </SelectTrigger>
+              <SelectContent>
+                {templates.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                    <span className="text-muted-foreground ml-2 text-xs">
+                      {t.description}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid gap-2">
+            <Label>Source</Label>
+            <Tabs value={tab} onValueChange={(v) => setTab(v as SourceKind)}>
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="text">Text</TabsTrigger>
+                <TabsTrigger value="url">URL</TabsTrigger>
+                <TabsTrigger value="file">File</TabsTrigger>
+              </TabsList>
+              <TabsContent value="text" className="mt-3">
+                <Textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Paste an article, notes, or any text…"
+                  rows={8}
+                />
+              </TabsContent>
+              <TabsContent value="url" className="mt-3">
+                <Input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://…"
+                  type="url"
+                />
+                <p className="text-muted-foreground mt-2 text-xs">
+                  Articles are fetched and extracted server-side. Video URL support
+                  is coming soon.
+                </p>
+              </TabsContent>
+              <TabsContent value="file" className="mt-3 space-y-2">
+                <Input
+                  type="file"
+                  accept=".pdf,.docx,.txt,.md"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+                <p className="text-muted-foreground text-xs">
+                  Supported: PDF, DOCX, plain text, markdown. Extracted server-side;
+                  the file itself is not stored.
+                </p>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? "Starting…" : "Transform"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
