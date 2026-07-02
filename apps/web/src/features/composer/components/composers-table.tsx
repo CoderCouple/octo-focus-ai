@@ -1,8 +1,44 @@
 "use client";
 
+import {
+  IconArrowsSort,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronsLeft,
+  IconChevronsRight,
+  IconDotsVertical,
+} from "@tabler/icons-react";
+import {
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -11,8 +47,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useWorkspaceComposers } from "../hooks/use-composers";
+import { useDeleteComposer, useWorkspaceComposers } from "../hooks/use-composers";
 import type { WorkspaceCompositionSummary } from "../types";
+
+type SortKey =
+  | "updated-desc"
+  | "updated-asc"
+  | "project-asc"
+  | "project-desc"
+  | "messages-desc";
+
+const SORT_OPTIONS: { key: SortKey; label: string; sorting: SortingState }[] = [
+  { key: "updated-desc", label: "Updated (newest)", sorting: [{ id: "updatedAt", desc: true }] },
+  { key: "updated-asc", label: "Updated (oldest)", sorting: [{ id: "updatedAt", desc: false }] },
+  { key: "project-asc", label: "Project (A → Z)", sorting: [{ id: "projectName", desc: false }] },
+  { key: "project-desc", label: "Project (Z → A)", sorting: [{ id: "projectName", desc: true }] },
+  {
+    key: "messages-desc",
+    label: "Most messages",
+    sorting: [{ id: "messageCount", desc: true }],
+  },
+];
 
 function formatUpdated(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -26,10 +81,99 @@ export function ComposersTable({
   initialData: WorkspaceCompositionSummary[];
 }) {
   const { data: rows = initialData } = useWorkspaceComposers(workspaceId, initialData);
+  const remove = useDeleteComposer(workspaceId);
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceCompositionSummary | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
+  const sorting = useMemo(
+    () => SORT_OPTIONS.find((o) => o.key === sortKey)?.sorting ?? [],
+    [sortKey],
+  );
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
 
-  const empty = useMemo(() => rows.length === 0, [rows]);
+  const columns: ColumnDef<WorkspaceCompositionSummary>[] = useMemo(
+    () => [
+      {
+        accessorKey: "projectName",
+        header: "Project",
+        cell: ({ row }) => (
+          <Link
+            href={`/composer/${row.original.id}`}
+            className="font-bold hover:underline underline-offset-4"
+          >
+            {row.original.projectName}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: "messageCount",
+        header: "Messages",
+        cell: ({ row }) => (
+          <span className="text-muted-foreground tabular-nums">
+            {row.original.messageCount}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "updatedAt",
+        header: "Updated",
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">
+            {formatUpdated(row.original.updatedAt)}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: () => <span className="sr-only">Actions</span>,
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground size-7">
+                  <IconDotsVertical className="size-4" />
+                  <span className="sr-only">Open menu</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-36">
+                <DropdownMenuItem asChild>
+                  <Link href={`/composer/${row.original.id}`}>Open</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/project/${row.original.projectId}?mode=composer`}>
+                    Open in project
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setDeleteTarget(row.original)}
+                >
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ),
+      },
+    ],
+    [],
+  );
 
-  if (empty) {
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting, pagination },
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  const currentSortLabel =
+    SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "Sort";
+
+  if (rows.length === 0) {
     return (
       <div className="border-border bg-card mx-4 flex flex-col items-center gap-2 rounded-lg border p-12 text-center lg:mx-6">
         <div className="bg-muted grid size-10 place-items-center rounded-full">
@@ -37,44 +181,187 @@ export function ComposersTable({
         </div>
         <p className="font-medium">No compositions yet</p>
         <p className="text-muted-foreground max-w-sm text-sm">
-          Open a project, switch to the Composer pane, and ask a question. Compositions appear here as
-          you use them.
+          Open a project, switch to the Composer pane, and ask a question. Compositions appear here
+          as you use them.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="px-4 lg:px-6">
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader className="bg-foreground/5 sticky top-0 z-10">
-            <TableRow>
-              <TableHead>Project</TableHead>
-              <TableHead className="w-32">Messages</TableHead>
-              <TableHead className="w-32">Updated</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>
-                  <Link
-                    href={`/composer/${row.id}`}
-                    className="font-bold hover:underline underline-offset-4"
-                  >
-                    {row.projectName}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-muted-foreground">{row.messageCount}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {formatUpdated(row.updatedAt)}
-                </TableCell>
-              </TableRow>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex items-center justify-between gap-2 px-4 lg:px-6">
+        <p className="text-muted-foreground text-sm">
+          {rows.length} composition{rows.length === 1 ? "" : "s"}
+        </p>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              <IconArrowsSort />
+              <span className="hidden lg:inline">{currentSortLabel}</span>
+              <span className="lg:hidden">Sort</span>
+              <IconChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {SORT_OPTIONS.map((opt) => (
+              <DropdownMenuItem
+                key={opt.key}
+                onSelect={() => setSortKey(opt.key)}
+                className={sortKey === opt.key ? "bg-accent font-medium" : ""}
+              >
+                {opt.label}
+              </DropdownMenuItem>
             ))}
-          </TableBody>
-        </Table>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      <div className="px-4 lg:px-6">
+        <div className="overflow-hidden rounded-lg border">
+          <Table>
+            <TableHeader className="bg-foreground/5 sticky top-0 z-10">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      className={header.column.id === "actions" ? "w-12 text-right" : ""}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell
+                      key={cell.id}
+                      className={cell.column.id === "actions" ? "w-12 text-right" : ""}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 px-4 lg:px-6">
+        <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
+          {rows.length} composition{rows.length === 1 ? "" : "s"}
+        </div>
+        <div className="flex items-center gap-6">
+          <div className="hidden items-center gap-2 lg:flex">
+            <Label htmlFor="composers-rows-per-page" className="text-sm font-medium">
+              Rows per page
+            </Label>
+            <Select
+              value={`${pagination.pageSize}`}
+              onValueChange={(v) =>
+                setPagination((p) => ({ ...p, pageSize: Number(v), pageIndex: 0 }))
+              }
+            >
+              <SelectTrigger size="sm" className="w-20" id="composers-rows-per-page">
+                <SelectValue placeholder={pagination.pageSize} />
+              </SelectTrigger>
+              <SelectContent side="top">
+                {[10, 20, 30, 50].map((size) => (
+                  <SelectItem key={size} value={`${size}`}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="text-sm font-medium">
+            Page {table.getState().pagination.pageIndex + 1} of{" "}
+            {Math.max(table.getPageCount(), 1)}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              className="hidden size-8 lg:flex"
+              onClick={() => table.setPageIndex(0)}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <span className="sr-only">First page</span>
+              <IconChevronsLeft />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-8"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <span className="sr-only">Previous</span>
+              <IconChevronLeft />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-8"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              <span className="sr-only">Next</span>
+              <IconChevronRight />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="hidden size-8 lg:flex"
+              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+              disabled={!table.getCanNextPage()}
+            >
+              <span className="sr-only">Last page</span>
+              <IconChevronsRight />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmActionDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={
+          deleteTarget
+            ? `Delete composition for "${deleteTarget.projectName}"?`
+            : "Delete composition?"
+        }
+        description="The thread and all its messages are removed. This action can't be undone."
+        actionLabel="Delete composition"
+        typeToConfirm={
+          deleteTarget
+            ? { value: deleteTarget.projectName, label: "project name" }
+            : undefined
+        }
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          return new Promise<void>((resolve) => {
+            remove.mutate(deleteTarget.id, {
+              onSuccess: () => {
+                toast.success("Composition deleted");
+                resolve();
+              },
+              onError: (e) => {
+                toast.error(e.message);
+                resolve();
+              },
+            });
+          });
+        }}
+      />
     </div>
   );
 }

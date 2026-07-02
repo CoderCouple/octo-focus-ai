@@ -21,3 +21,7 @@ export function listCompositionMessagesApi(compositionId: string) {
 export function listWorkspaceComposersApi(workspaceId: string) {
   return serverFetch<WorkspaceCompositionSummary[]>(`/workspaces/${workspaceId}/compositions`);
 }
+
+export function deleteComposerApi(compositionId: string) {
+  return serverFetch<Composition>(`/compositions/${compositionId}`, { method: "DELETE" });
+}

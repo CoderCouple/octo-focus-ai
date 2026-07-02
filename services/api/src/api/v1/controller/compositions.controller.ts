@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import type { AuthenticatedRequest } from "../../../auth/supabase-auth.guard";
@@ -62,6 +62,14 @@ export class CompositionsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CompositionDto> {
     return compositionToDto(await this.service.getOne(id, req.user.id));
+  }
+
+  @Delete("compositions/:id")
+  async softDelete(
+    @Param("id", IdParam) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<CompositionDto> {
+    return compositionToDto(await this.service.softDelete(id, req.user.id));
   }
 
   @Get("compositions/:id/messages")

@@ -244,6 +244,21 @@ export class CompositionsService {
     return toComposition(row);
   }
 
+  async softDelete(compositionId: string, actorUserId: string): Promise<Composition> {
+    const existing = await this.repo.findById(compositionId);
+    if (!existing) throw NotFound("Composition not found.");
+    const project = await this.projectsRepo.findById(existing.projectId);
+    if (!project) throw NotFound("Project not found.");
+    await this.workspacesService.requireRole(actorUserId, project.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    const updated = await this.repo.softDeleteById(compositionId);
+    if (!updated) throw NotFound("Composition not found.");
+    return toComposition(updated);
+  }
+
   async listMessages(
     compositionId: string,
     actorUserId: string,

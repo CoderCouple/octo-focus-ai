@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { runAction } from "@/lib/api/action";
 import {
+  deleteComposerApi,
   getCompositionApi,
   getProjectCompositionApi,
   listCompositionMessagesApi,
@@ -22,4 +24,11 @@ export async function listCompositionMessagesAction(compositionId: string) {
 
 export async function listWorkspaceComposersAction(workspaceId: string) {
   return runAction(() => listWorkspaceComposersApi(workspaceId));
+}
+
+export async function deleteComposerAction(compositionId: string) {
+  return runAction(async () => {
+    await deleteComposerApi(compositionId);
+    revalidatePath("/workspace/composer");
+  });
 }

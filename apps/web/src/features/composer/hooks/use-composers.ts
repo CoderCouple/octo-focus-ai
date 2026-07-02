@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deleteComposerAction,
   getProjectCompositionAction,
   listCompositionMessagesAction,
   listWorkspaceComposersAction,
@@ -47,5 +48,18 @@ export function useWorkspaceComposers(
     queryFn: async () => unwrap(await listWorkspaceComposersAction(workspaceId)),
     initialData,
     enabled: Boolean(workspaceId),
+  });
+}
+
+export function useDeleteComposer(workspaceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (compositionId: string) => {
+      const r = await deleteComposerAction(compositionId);
+      if (!r.success) throw new Error(r.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: composerKeys.workspaceList(workspaceId) });
+    },
   });
 }

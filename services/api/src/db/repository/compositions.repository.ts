@@ -61,6 +61,15 @@ export class CompositionsRepository extends BaseRepository<typeof compositions> 
       .where(eq(compositions.id, id));
   }
 
+  async softDeleteById(id: string) {
+    const rows = await this.db
+      .update(compositions)
+      .set({ deletedAt: new Date() })
+      .where(eq(compositions.id, id))
+      .returning();
+    return rows[0] ?? null;
+  }
+
   async listForWorkspace(workspaceId: string): Promise<WorkspaceCompositionSummaryRow[]> {
     const rows = await this.db
       .select({
