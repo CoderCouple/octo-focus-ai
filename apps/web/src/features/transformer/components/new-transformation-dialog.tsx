@@ -25,6 +25,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadFileClientApi } from "../api/transformer-client-api";
 import { useCreateTransformation, useTransformationTemplates } from "../hooks/use-transformer";
+import { useWorkspaceCanvases } from "@/features/canvas";
+import { useWorkspaceNotes } from "@/features/notes";
 import type { CreateTransformationRequest, SourceKind } from "../types";
 
 export interface NewTransformationDialogProps {
@@ -50,7 +52,12 @@ export function NewTransformationDialog({
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [noteRefId, setNoteRefId] = useState<string>("");
+  const [canvasRefId, setCanvasRefId] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { data: notes = [] } = useWorkspaceNotes(workspaceId);
+  const { data: canvases = [] } = useWorkspaceCanvases(workspaceId);
 
   // Default to Quiz on first template load.
   if (!templateId && templates.length > 0) {
@@ -96,6 +103,20 @@ export function NewTransformationDialog({
         }
         const uploaded = await uploadFileClientApi(file);
         source = { kind: "file", fileText: uploaded.fileText, fileMeta: uploaded.fileMeta };
+      } else if (tab === "note") {
+        if (!noteRefId) {
+          toast.error("Pick a note.");
+          setIsSubmitting(false);
+          return;
+        }
+        source = { kind: "note", refId: noteRefId };
+      } else if (tab === "canvas") {
+        if (!canvasRefId) {
+          toast.error("Pick a canvas.");
+          setIsSubmitting(false);
+          return;
+        }
+        source = { kind: "canvas", refId: canvasRefId };
       } else {
         toast.error("This source type is coming soon.");
         setIsSubmitting(false);
@@ -152,9 +173,11 @@ export function NewTransformationDialog({
           <div className="grid gap-2">
             <Label>Source</Label>
             <Tabs value={tab} onValueChange={(v) => setTab(v as SourceKind)}>
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="text">Text</TabsTrigger>
                 <TabsTrigger value="url">URL</TabsTrigger>
+                <TabsTrigger value="note">Note</TabsTrigger>
+                <TabsTrigger value="canvas">Canvas</TabsTrigger>
                 <TabsTrigger value="file">File</TabsTrigger>
               </TabsList>
               <TabsContent value="text" className="mt-3">
@@ -175,6 +198,46 @@ export function NewTransformationDialog({
                 <p className="text-muted-foreground mt-2 text-xs">
                   Articles are fetched and extracted server-side. Video URL support
                   is coming soon.
+                </p>
+              </TabsContent>
+              <TabsContent value="note" className="mt-3 space-y-2">
+                <Select value={noteRefId} onValueChange={setNoteRefId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pick a note from this workspace" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {notes.map((n) => (
+                      <SelectItem key={n.id} value={n.id}>
+                        {n.title}
+                        <span className="text-muted-foreground ml-2 text-xs">
+                          · {n.projectName}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  The note's markdown content is fed to the LLM.
+                </p>
+              </TabsContent>
+              <TabsContent value="canvas" className="mt-3 space-y-2">
+                <Select value={canvasRefId} onValueChange={setCanvasRefId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pick a canvas from this workspace" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {canvases.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.title}
+                        <span className="text-muted-foreground ml-2 text-xs">
+                          · {c.projectName}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  The canvas's DSL is fed to the LLM.
                 </p>
               </TabsContent>
               <TabsContent value="file" className="mt-3 space-y-2">
