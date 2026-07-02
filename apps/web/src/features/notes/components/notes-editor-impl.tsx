@@ -15,10 +15,15 @@ import {
 import { BlockNoteView } from "@blocknote/shadcn";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/shadcn/style.css";
-import { Code2, Frame, Sparkles, Workflow } from "lucide-react";
+import { Code2, Frame, Sparkles, Wand2, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as React from "react";
 import { FigurePickerDialog } from "@/features/figures";
+import {
+  TransformationPickerDialog,
+  buildTransformationBlock,
+  type Transformation,
+} from "@/features/transformer";
 import { updateNoteAction } from "../actions/notes-actions";
 import { parseEmbedUrl } from "../lib/parse-embed-url";
 import { CodeBlock } from "./code-block";
@@ -134,6 +139,24 @@ function insertFigureItem(
   };
 }
 
+/**
+ * Slash-menu items for inserting an existing transformation. Only
+ * shown when a workspaceId is available (public / read-only note
+ * views don't have workspace-scoped pickers).
+ */
+function insertTransformationItem(
+  onOpenPicker: () => void,
+): DefaultReactSuggestionItem {
+  return {
+    title: "Transformation",
+    subtext: "Insert a quiz, flashcards, infographic, mind map, or summary",
+    aliases: ["transformation", "transformer", "quiz", "flashcards", "infographic", "mindmap", "summary"],
+    group: "Embeds",
+    icon: <Wand2 className="h-4 w-4" />,
+    onItemClick: onOpenPicker,
+  };
+}
+
 /** Imperative handle exposed via the `onEditorReady` callback. */
 export interface NotesEditorHandle {
   /** Insert a figure block referencing a saved figure id at the cursor. */
@@ -181,6 +204,7 @@ export function NotesEditor({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rawMd, setRawMd] = useState<string>("");
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [xfmPickerOpen, setXfmPickerOpen] = useState(false);
 
   /** Imperative figure-block insertion — shared by the picker, the
    * "Insert into note" button from CanvasPane, and the drop handler. */
@@ -372,6 +396,9 @@ export function NotesEditor({
                       editor,
                       workspaceId ? () => setPickerOpen(true) : null,
                     ),
+                    ...(workspaceId
+                      ? [insertTransformationItem(() => setXfmPickerOpen(true))]
+                      : []),
                   ],
                   query,
                 )
@@ -398,6 +425,17 @@ export function NotesEditor({
           onOpenChange={setPickerOpen}
           workspaceId={workspaceId}
           onPick={(figureId) => insertFigureBlockById(figureId)}
+        />
+      ) : null}
+      {workspaceId ? (
+        <TransformationPickerDialog
+          open={xfmPickerOpen}
+          onOpenChange={setXfmPickerOpen}
+          workspaceId={workspaceId}
+          onPick={(t: Transformation) => {
+            const block = buildTransformationBlock(t);
+            if (block) insertBlockAtCursor(block);
+          }}
         />
       ) : null}
     </div>

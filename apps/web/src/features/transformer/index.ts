@@ -1,5 +1,7 @@
 export { TransformerPane } from "./components/transformer-pane";
 export { NewTransformationDialog } from "./components/new-transformation-dialog";
+export { TransformationPickerDialog } from "./components/transformation-picker-dialog";
+export { buildTransformationBlock } from "./lib/build-block";
 export type {
   CreateTransformationRequest,
   FileUploadResponse,
