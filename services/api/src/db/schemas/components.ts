@@ -2,6 +2,7 @@ import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { generateId } from "@octofocus/shared";
 import { componentLanguage, visibilityKind } from "./enums";
+import { projects } from "./projects";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -24,6 +25,12 @@ export const components = pgTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
+    /**
+     * Optional project attachment. Nullable — pre-existing components
+     * stay workspace-scoped; new ones can opt into a project. Enables
+     * the components pane inside the project split view.
+     */
+    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
@@ -43,6 +50,7 @@ export const components = pgTable(
   },
   (table) => ({
     workspaceIdx: index("components_workspace_id_idx").on(table.workspaceId),
+    projectIdx: index("components_project_id_idx").on(table.projectId),
     createdByIdx: index("components_created_by_user_id_idx").on(table.createdByUserId),
     publicSlugIdx: index("components_public_slug_idx").on(table.publicSlug),
   }),

@@ -56,6 +56,15 @@ export class MeetingsController {
     }));
   }
 
+  @Get("projects/:projectId/meetings")
+  async listByProject(
+    @Param("projectId", IdParam) projectId: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<MeetingDto[]> {
+    const rows = await this.meetings.listByProject(projectId, req.user.id);
+    return rows.map(meetingToDto);
+  }
+
   @Get("meetings/:id")
   async getOne(
     @Param("id", IdParam) id: string,

@@ -33,6 +33,7 @@ export class ComponentsRepository {
 
   async insert(values: {
     workspaceId: string;
+    projectId?: string | null;
     createdByUserId: string;
     title: string;
     description?: string | null;
@@ -43,6 +44,7 @@ export class ComponentsRepository {
       .insert(components)
       .values({
         workspaceId: values.workspaceId,
+        projectId: values.projectId ?? null,
         createdByUserId: values.createdByUserId,
         title: values.title,
         description: values.description ?? null,
@@ -77,6 +79,14 @@ export class ComponentsRepository {
       .where(eq(components.id, id))
       .returning();
     return rows[0] ?? null;
+  }
+
+  async listByProject(projectId: string): Promise<ComponentRow[]> {
+    return this.db
+      .select()
+      .from(components)
+      .where(and(eq(components.projectId, projectId), isNull(components.deletedAt)))
+      .orderBy(desc(components.updatedAt));
   }
 
   async listForWorkspace(workspaceId: string): Promise<ComponentRowWithMeta[]> {

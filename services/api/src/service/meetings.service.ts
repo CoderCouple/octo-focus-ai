@@ -10,6 +10,7 @@ import {
   MeetingsRepository,
   type MeetingRowWithMeta,
 } from "../db/repository/meetings.repository";
+import { ProjectsRepository } from "../db/repository/projects.repository";
 import { toMeeting, type Meeting } from "../model/meeting.model";
 import { WorkspacesService } from "./workspaces.service";
 
@@ -17,6 +18,7 @@ import { WorkspacesService } from "./workspaces.service";
 export class MeetingsService {
   constructor(
     private readonly meetingsRepo: MeetingsRepository,
+    private readonly projectsRepo: ProjectsRepository,
     private readonly workspacesService: WorkspacesService,
     private readonly changeEvents: ChangeEventsService,
     private readonly llm: LlmService,
@@ -32,6 +34,18 @@ export class MeetingsService {
       "MEMBER",
     ]);
     return this.meetingsRepo.listForWorkspace(workspaceId);
+  }
+
+  async listByProject(projectId: string, actorUserId: string): Promise<Meeting[]> {
+    const project = await this.projectsRepo.findById(projectId);
+    if (!project) throw NotFound("Project not found.");
+    await this.workspacesService.requireRole(actorUserId, project.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    const rows = await this.meetingsRepo.listByProject(projectId);
+    return rows.map((r) => toMeeting(r));
   }
 
   async getOne(meetingId: string, actorUserId: string): Promise<Meeting> {
@@ -57,6 +71,7 @@ export class MeetingsService {
     ]);
     const row = await this.meetingsRepo.insert({
       workspaceId,
+      projectId: input.projectId ?? null,
       createdByUserId: actorUserId,
       title: input.title,
       description: input.description ?? null,

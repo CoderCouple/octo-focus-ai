@@ -58,6 +58,15 @@ export class ComponentResourceController {
     }));
   }
 
+  @Get("projects/:projectId/saved-components")
+  async listByProject(
+    @Param("projectId", IdParam) projectId: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<ComponentResourceDto[]> {
+    const rows = await this.components.listByProject(projectId, req.user.id);
+    return rows.map(componentToDto);
+  }
+
   @Get("saved-components/:id")
   async getOne(
     @Param("id", IdParam) id: string,

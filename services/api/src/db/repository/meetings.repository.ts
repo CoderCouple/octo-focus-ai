@@ -23,6 +23,7 @@ export type MeetingRowWithMeta = MeetingRow & {
 const meetingsCols = {
   id: meetings.id,
   workspaceId: meetings.workspaceId,
+  projectId: meetings.projectId,
   createdByUserId: meetings.createdByUserId,
   title: meetings.title,
   description: meetings.description,
@@ -57,6 +58,7 @@ export class MeetingsRepository {
 
   async insert(values: {
     workspaceId: string;
+    projectId?: string | null;
     createdByUserId: string;
     title: string;
     description?: string | null;
@@ -65,6 +67,7 @@ export class MeetingsRepository {
       .insert(meetings)
       .values({
         workspaceId: values.workspaceId,
+        projectId: values.projectId ?? null,
         createdByUserId: values.createdByUserId,
         title: values.title,
         description: values.description ?? null,
@@ -133,6 +136,14 @@ export class MeetingsRepository {
       .where(eq(meetings.id, id))
       .returning(meetingsCols);
     return rows[0] ?? null;
+  }
+
+  async listByProject(projectId: string): Promise<MeetingRow[]> {
+    return this.db
+      .select(meetingsCols)
+      .from(meetings)
+      .where(and(eq(meetings.projectId, projectId), isNull(meetings.deletedAt)))
+      .orderBy(desc(meetings.updatedAt));
   }
 
   async listForWorkspace(workspaceId: string): Promise<MeetingRowWithMeta[]> {

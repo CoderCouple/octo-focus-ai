@@ -6,6 +6,7 @@ export type ComponentLanguage = "html" | "tsx";
 export interface ComponentRow {
   id: string;
   workspaceId: string;
+  projectId: string | null;
   createdByUserId: string;
   title: string;
   description: string | null;
@@ -32,6 +33,7 @@ export function toComponent(
   return {
     id: row.id,
     workspaceId: row.workspaceId,
+    projectId: row.projectId,
     createdByUserId: row.createdByUserId,
     title: row.title,
     description: row.description,

@@ -10,6 +10,7 @@ import {
 import { sql } from "drizzle-orm";
 import { generateId } from "@octofocus/shared";
 import { visibilityKind } from "./enums";
+import { projects } from "./projects";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
 
@@ -41,6 +42,13 @@ export const meetings = pgTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
+    /**
+     * Optional project attachment. Nullable so pre-existing meetings
+     * (created workspace-scoped) stay valid, and so a user can move a
+     * meeting from project → workspace later. Enables the meetings
+     * pane inside the project split view.
+     */
+    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
@@ -69,6 +77,7 @@ export const meetings = pgTable(
   },
   (table) => ({
     workspaceIdx: index("meetings_workspace_id_idx").on(table.workspaceId),
+    projectIdx: index("meetings_project_id_idx").on(table.projectId),
     createdByIdx: index("meetings_created_by_user_id_idx").on(table.createdByUserId),
     publicSlugIdx: index("meetings_public_slug_idx").on(table.publicSlug),
   }),

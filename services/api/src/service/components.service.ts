@@ -5,6 +5,7 @@ import {
   ComponentsRepository,
   type ComponentRowWithMeta,
 } from "../db/repository/components.repository";
+import { ProjectsRepository } from "../db/repository/projects.repository";
 import { toComponent, type ComponentLanguage, type ComponentRow } from "../model/component.model";
 import { WorkspacesService } from "./workspaces.service";
 
@@ -13,6 +14,7 @@ export interface ComponentCreateInput {
   description?: string | null;
   code: string;
   language: ComponentLanguage;
+  projectId?: string | null;
 }
 
 export interface ComponentUpdateInput {
@@ -26,6 +28,7 @@ export interface ComponentUpdateInput {
 export class ComponentsService {
   constructor(
     private readonly componentsRepo: ComponentsRepository,
+    private readonly projectsRepo: ProjectsRepository,
     private readonly workspacesService: WorkspacesService,
     private readonly changeEvents: ChangeEventsService,
   ) {}
@@ -40,6 +43,18 @@ export class ComponentsService {
       "MEMBER",
     ]);
     return this.componentsRepo.listForWorkspace(workspaceId);
+  }
+
+  async listByProject(projectId: string, actorUserId: string): Promise<ComponentRow[]> {
+    const project = await this.projectsRepo.findById(projectId);
+    if (!project) throw NotFound("Project not found.");
+    await this.workspacesService.requireRole(actorUserId, project.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    const rows = await this.componentsRepo.listByProject(projectId);
+    return rows.map((r) => toComponent(r));
   }
 
   async getOne(id: string, actorUserId: string): Promise<ComponentRow> {
@@ -65,6 +80,7 @@ export class ComponentsService {
     ]);
     const row = await this.componentsRepo.insert({
       workspaceId,
+      projectId: input.projectId ?? null,
       createdByUserId: actorUserId,
       title: input.title,
       description: input.description ?? null,

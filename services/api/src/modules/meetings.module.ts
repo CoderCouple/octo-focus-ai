@@ -5,6 +5,7 @@ import { ChangeEventsService } from "../common/change-events.service";
 import { LlmService } from "../common/llm.service";
 import { DatabaseModule } from "../db/database.module";
 import { MeetingsRepository } from "../db/repository/meetings.repository";
+import { ProjectsRepository } from "../db/repository/projects.repository";
 import { MeetingsService } from "../service/meetings.service";
 import { WorkspacesModule } from "./workspaces.module";
 
@@ -15,7 +16,7 @@ import { WorkspacesModule } from "./workspaces.module";
 @Module({
   imports: [DatabaseModule, AuthModule, WorkspacesModule],
   controllers: [MeetingsController],
-  providers: [MeetingsRepository, MeetingsService, ChangeEventsService, LlmService],
+  providers: [MeetingsRepository, ProjectsRepository, MeetingsService, ChangeEventsService, LlmService],
   exports: [MeetingsService, MeetingsRepository],
 })
 export class MeetingsModule {}
