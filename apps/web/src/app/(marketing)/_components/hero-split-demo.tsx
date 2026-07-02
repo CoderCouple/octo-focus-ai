@@ -82,16 +82,17 @@ export function HeroSplitDemo() {
     <div className="border-border/60 bg-card/40 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur">
       {/* Project view toolbar */}
       <header className="border-border/60 flex items-center justify-between border-b px-4 py-2">
-        <div className="flex flex-col text-left">
+        <div className="flex items-center gap-2 text-left">
+          <span
+            className="bg-foreground/50 inline-block size-1.5 rounded-full"
+            aria-hidden
+          />
           <span className="text-foreground text-xs font-semibold leading-tight">
             Architecture
           </span>
-          <span className="text-muted-foreground text-[10px] leading-tight">
-            owner · sandbox
-          </span>
         </div>
         <ModeToggle mode={mode} onChange={setMode} />
-        <div className="w-24" aria-hidden />
+        <div className="w-16" aria-hidden />
       </header>
 
       {/* Split: Notes | Canvas — height locked so toggling modes doesn't resize the card */}
