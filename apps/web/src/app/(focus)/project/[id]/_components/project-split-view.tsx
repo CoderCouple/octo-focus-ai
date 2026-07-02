@@ -10,12 +10,15 @@ import {
   Focus,
   LayoutGrid,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { FloatingAiLauncher } from "@/features/ai-chat";
 import { CanvasPane, extractDslLanguage, extractSourceOpen } from "@/features/canvas";
+import { ComposerPane } from "@/features/composer";
+import type { ComposerBlock } from "@/features/composer";
 import { NotesPane, type NotesEditorHandle } from "@/features/notes";
 import { renameProjectAction } from "@/features/projects";
 import { SharePopover } from "@/features/sharing";
@@ -24,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-type Mode = "notes" | "both" | "canvas";
+type Mode = "notes" | "both" | "canvas" | "composer";
 
 interface ProjectSplitViewProps {
   project: Project;
@@ -76,6 +79,15 @@ export function ProjectSplitView({
     toast.success("Figure inserted into note.");
   }
 
+  function handleInsertComposerBlock(block: ComposerBlock) {
+    if (!notesEditorHandleRef.current) {
+      toast.error("Open the notes pane to drop this card there.");
+      return;
+    }
+    notesEditorHandleRef.current.insertBlock(block);
+    toast.success("Added to note.");
+  }
+
   const handleRename = async (next: string) => {
     setProjectName(next);
     const result = await renameProjectAction(project.id, next);
@@ -98,8 +110,11 @@ export function ProjectSplitView({
   };
 
   const hasBoth = Boolean(page && canvas);
-  const showNotes = hasBoth ? mode === "notes" || mode === "both" : Boolean(page);
+  const showNotes = hasBoth
+    ? mode === "notes" || mode === "both" || mode === "composer"
+    : Boolean(page);
   const showCanvas = hasBoth ? mode === "canvas" || mode === "both" : Boolean(canvas);
+  const showComposer = mode === "composer" && Boolean(page);
 
   return (
     <div className="flex h-full flex-col">
@@ -130,7 +145,7 @@ export function ProjectSplitView({
         </div>
 
 
-        {hasBoth ? (
+        {hasBoth || page ? (
           <ToggleGroup
             type="single"
             value={mode}
@@ -142,14 +157,24 @@ export function ProjectSplitView({
               <FileText className="h-3.5 w-3.5" />
               Notes
             </ToggleGroupItem>
-            <ToggleGroupItem value="both" aria-label="Notes and canvas">
-              <Columns2 className="h-3.5 w-3.5" />
-              Both
-            </ToggleGroupItem>
-            <ToggleGroupItem value="canvas" aria-label="Canvas only">
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Canvas
-            </ToggleGroupItem>
+            {hasBoth ? (
+              <ToggleGroupItem value="both" aria-label="Notes and canvas">
+                <Columns2 className="h-3.5 w-3.5" />
+                Both
+              </ToggleGroupItem>
+            ) : null}
+            {hasBoth ? (
+              <ToggleGroupItem value="canvas" aria-label="Canvas only">
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Canvas
+              </ToggleGroupItem>
+            ) : null}
+            {page ? (
+              <ToggleGroupItem value="composer" aria-label="Notes and Composer">
+                <Sparkles className="h-3.5 w-3.5" />
+                Composer
+              </ToggleGroupItem>
+            ) : null}
           </ToggleGroup>
         ) : null}
 
@@ -195,7 +220,12 @@ export function ProjectSplitView({
          * disappears the other's index shifts and React unmounts/remounts it.
          */}
         {showNotes && page ? (
-          <div key="notes" className={showCanvas && canvas ? "w-1/2 border-r" : "flex-1"}>
+          <div
+            key="notes"
+            className={
+              (showCanvas && canvas) || showComposer ? "w-1/2 border-r" : "flex-1"
+            }
+          >
             <NotesPane
               pageId={page.id}
               initialContent={page.document}
@@ -208,6 +238,14 @@ export function ProjectSplitView({
               onEditorReady={(handle) => {
                 notesEditorHandleRef.current = handle;
               }}
+            />
+          </div>
+        ) : null}
+        {showComposer ? (
+          <div key="composer" className="w-1/2">
+            <ComposerPane
+              projectId={project.id}
+              onInsertBlock={handleInsertComposerBlock}
             />
           </div>
         ) : null}

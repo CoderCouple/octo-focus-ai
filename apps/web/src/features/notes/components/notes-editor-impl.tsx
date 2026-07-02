@@ -128,6 +128,11 @@ function insertFigureItem(
 export interface NotesEditorHandle {
   /** Insert a figure block referencing a saved figure id at the cursor. */
   insertFigureBlock: (figureId: string) => void;
+  /**
+   * Insert an arbitrary BlockNote block at the cursor. Used by the
+   * ComposerPane to drop AI-emitted block cards into the note.
+   */
+  insertBlock: (block: unknown) => void;
 }
 
 export interface NotesEditorProps {
@@ -182,11 +187,34 @@ export function NotesEditor({
     );
   }
 
+  /**
+   * Insert an arbitrary BlockNote-shaped block at the current cursor
+   * position. If the cursor is on an empty block, the new block
+   * replaces it (mirrors slash-menu behavior). Otherwise inserted
+   * after the current block. Used by the ComposerPane to drop AI
+   * cards into the note without going through the clipboard.
+   */
+  function insertBlockAtCursor(block: unknown) {
+    const current = editor.getTextCursorPosition().block;
+    const currentIsEmpty =
+      current.type === "paragraph" &&
+      Array.isArray(current.content) &&
+      current.content.length === 0;
+    if (currentIsEmpty) {
+      editor.replaceBlocks([current], [block as never]);
+    } else {
+      editor.insertBlocks([block as never], current, "after");
+    }
+  }
+
   // Hand out the imperative handle so the parent split view can push
   // blocks in from the canvas.
   useEffect(() => {
     if (!onEditorReady) return;
-    onEditorReady({ insertFigureBlock: insertFigureBlockById });
+    onEditorReady({
+      insertFigureBlock: insertFigureBlockById,
+      insertBlock: insertBlockAtCursor,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onEditorReady]);
 
