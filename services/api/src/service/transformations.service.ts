@@ -12,6 +12,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
 import { BadRequest, NotFound } from "../common/error/error-factory";
+import { randomSuffix, slugifyTitle } from "../common/slug";
 import { ProjectsRepository } from "../db/repository/projects.repository";
 import { TransformationsRepository } from "../db/repository/transformations.repository";
 import {
@@ -185,6 +186,74 @@ export class TransformationsService {
       "MEMBER",
     ]);
     return toTransformation(row);
+  }
+
+  /**
+   * Publish — assigns a public slug and flips visibility to
+   * `unlisted`. Slugs are globally unique via the DB constraint;
+   * we generate title-based candidates with random suffixes on
+   * collision. Idempotent — re-publishing keeps the existing slug.
+   */
+  async publish(id: string, actorUserId: string): Promise<Transformation> {
+    const row = await this.repo.findActiveById(id);
+    if (!row) throw NotFound("Transformation not found.");
+    await this.workspacesService.requireRole(actorUserId, row.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    const now = new Date();
+    if (row.publicSlug) {
+      const same = await this.repo.updateById(id, {
+        visibility: "unlisted",
+        lastPublishedAt: now,
+        updatedAt: now,
+      });
+      return toTransformation(same!);
+    }
+    const slug = await this.allocateSlug(row.title);
+    const updated = await this.repo.updateById(id, {
+      publicSlug: slug,
+      visibility: "unlisted",
+      publishedAt: now,
+      lastPublishedAt: now,
+      updatedAt: now,
+    });
+    return toTransformation(updated!);
+  }
+
+  async unpublish(id: string, actorUserId: string): Promise<Transformation> {
+    const row = await this.repo.findActiveById(id);
+    if (!row) throw NotFound("Transformation not found.");
+    await this.workspacesService.requireRole(actorUserId, row.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    const updated = await this.repo.updateById(id, {
+      visibility: "private",
+      publicSlug: null,
+      updatedAt: new Date(),
+    });
+    return toTransformation(updated!);
+  }
+
+  /** No-auth public read for /t/[slug]. Returns null if slug unknown or private. */
+  async getPublicBySlug(slug: string): Promise<Transformation | null> {
+    const row = await this.repo.findBySlug(slug);
+    if (!row) return null;
+    if (row.visibility === "private") return null;
+    return toTransformation(row);
+  }
+
+  private async allocateSlug(title: string): Promise<string> {
+    const base = slugifyTitle(title || "transformation");
+    for (let i = 0; i < 5; i++) {
+      const candidate = i === 0 ? base : `${base}-${randomSuffix()}`;
+      const existing = await this.repo.findBySlug(candidate);
+      if (!existing) return candidate;
+    }
+    return `${base}-${randomSuffix()}${randomSuffix()}`;
   }
 
   async softDelete(id: string, actorUserId: string): Promise<Transformation> {

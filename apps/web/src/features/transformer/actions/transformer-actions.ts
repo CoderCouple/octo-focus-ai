@@ -9,6 +9,8 @@ import {
   listProjectTransformationsApi,
   listTemplatesApi,
   listWorkspaceTransformationsApi,
+  publishTransformationApi,
+  unpublishTransformationApi,
 } from "../api/transformer-api";
 import type { CreateTransformationRequest } from "../types";
 
@@ -41,4 +43,12 @@ export async function deleteTransformationAction(id: string) {
     await deleteTransformationApi(id);
     revalidatePath("/workspace/transformer");
   });
+}
+
+export async function publishTransformationAction(id: string) {
+  return runAction(() => publishTransformationApi(id));
+}
+
+export async function unpublishTransformationAction(id: string) {
+  return runAction(() => unpublishTransformationApi(id));
 }

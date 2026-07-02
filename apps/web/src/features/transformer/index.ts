@@ -25,6 +25,8 @@ export {
   listProjectTransformationsAction,
   listTransformationTemplatesAction,
   listWorkspaceTransformationsAction,
+  publishTransformationAction,
+  unpublishTransformationAction,
 } from "./actions/transformer-actions";
 export {
   getTransformationClientApi,

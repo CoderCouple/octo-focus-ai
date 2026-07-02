@@ -92,4 +92,13 @@ export class TransformationsRepository extends BaseRepository<typeof transformat
       .returning();
     return rows[0] ?? null;
   }
+
+  async findBySlug(slug: string) {
+    const rows = await this.db
+      .select()
+      .from(transformations)
+      .where(and(eq(transformations.publicSlug, slug), isNull(transformations.deletedAt)))
+      .limit(1);
+    return rows[0] ?? null;
+  }
 }

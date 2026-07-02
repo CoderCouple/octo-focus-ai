@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { PublicTransformationsController } from "../api/v1/controller/public-transformations.controller";
 import { TransformationsController } from "../api/v1/controller/transformations.controller";
 import { AuthModule } from "../auth/auth.module";
 import { DatabaseModule } from "../db/database.module";
@@ -17,7 +18,7 @@ import { WorkspacesModule } from "./workspaces.module";
 
 @Module({
   imports: [DatabaseModule, AuthModule, WorkspacesModule, ProjectsModule],
-  controllers: [TransformationsController],
+  controllers: [TransformationsController, PublicTransformationsController],
   providers: [
     TransformationsRepository,
     TransformationTemplatesRepository,

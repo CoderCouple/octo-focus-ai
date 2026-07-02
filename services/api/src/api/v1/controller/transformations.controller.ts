@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -98,6 +99,22 @@ export class TransformationsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<TransformationDto> {
     return transformationToDto(await this.service.softDelete(id, req.user.id));
+  }
+
+  @Patch("transformations/:id/publish")
+  async publish(
+    @Param("id", IdParam) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<TransformationDto> {
+    return transformationToDto(await this.service.publish(id, req.user.id));
+  }
+
+  @Patch("transformations/:id/unpublish")
+  async unpublish(
+    @Param("id", IdParam) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<TransformationDto> {
+    return transformationToDto(await this.service.unpublish(id, req.user.id));
   }
 
   /**

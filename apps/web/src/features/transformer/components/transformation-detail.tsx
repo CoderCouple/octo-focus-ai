@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowUpRight, FileText, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowUpRight, FileText, Loader2, Share2 } from "lucide-react";
 import mermaid from "mermaid";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
 import { usePollTransformation } from "../hooks/use-transformer";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
+import { ShareTransformationDialog } from "./share-transformation-dialog";
 import type {
   FlashcardsOutput,
   InfographicOutput,
@@ -48,11 +49,20 @@ function sanitizeSvg(svg: string): string {
     .replace(/javascript:/gi, "");
 }
 
-export function TransformationDetail({ initial }: { initial: Transformation }) {
-  const { data } = usePollTransformation(initial.id, initial);
+export function TransformationDetail({
+  initial,
+  readOnly = false,
+}: {
+  initial: Transformation;
+  /** Public share view — hides authenticated actions. */
+  readOnly?: boolean;
+}) {
+  const { data } = usePollTransformation(readOnly ? null : initial.id, initial);
   const [rawView, setRawView] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
-  const row = data ?? initial;
+  const [shareOpen, setShareOpen] = useState(false);
+  const [localRow, setLocalRow] = useState<Transformation>(initial);
+  const row = data ?? localRow;
 
   const running = row.status === "running" || row.status === "pending";
 
@@ -92,20 +102,38 @@ export function TransformationDetail({ initial }: { initial: Transformation }) {
               <FileText className="size-3.5" />
               {rawView ? "Rich" : "Raw"}
             </Toggle>
-            <Button size="sm" onClick={() => setInsertOpen(true)}>
-              <ArrowUpRight className="size-3.5" />
-              Add to note
-            </Button>
+            {!readOnly ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => setShareOpen(true)}>
+                  <Share2 className="size-3.5" />
+                  {row.publicSlug ? "Shared" : "Share"}
+                </Button>
+                <Button size="sm" onClick={() => setInsertOpen(true)}>
+                  <ArrowUpRight className="size-3.5" />
+                  Add to note
+                </Button>
+              </>
+            ) : null}
           </div>
         ) : null}
       </header>
 
-      <InsertIntoNoteDialog
-        open={insertOpen}
-        onOpenChange={setInsertOpen}
-        workspaceId={row.workspaceId}
-        transformation={row}
-      />
+      {!readOnly ? (
+        <>
+          <InsertIntoNoteDialog
+            open={insertOpen}
+            onOpenChange={setInsertOpen}
+            workspaceId={row.workspaceId}
+            transformation={row}
+          />
+          <ShareTransformationDialog
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            transformation={row}
+            onUpdate={setLocalRow}
+          />
+        </>
+      ) : null}
 
       {running ? (
         <Card className="flex items-center gap-2 p-4">

@@ -34,3 +34,18 @@ export function createTransformationApi(body: CreateTransformationRequest) {
 export function deleteTransformationApi(id: string) {
   return serverFetch<Transformation>(`/transformations/${id}`, { method: "DELETE" });
 }
+
+export function publishTransformationApi(id: string) {
+  return serverFetch<Transformation>(`/transformations/${id}/publish`, { method: "PATCH" });
+}
+
+export function unpublishTransformationApi(id: string) {
+  return serverFetch<Transformation>(`/transformations/${id}/unpublish`, {
+    method: "PATCH",
+  });
+}
+
+/** Unauthenticated public read — used by the `/t/[slug]` route. */
+export function getPublicTransformationApi(slug: string) {
+  return serverFetch<Transformation>(`/public/transformations/${slug}`);
+}
