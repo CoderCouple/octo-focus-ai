@@ -4,18 +4,14 @@ import { ProjectPanePrefsRepository } from "../db/repository/project-pane-prefs.
 import { ProjectsRepository } from "../db/repository/projects.repository";
 import { WorkspacesService } from "./workspaces.service";
 
-export type PaneValue = "notes" | "both" | "canvas" | "composer";
-
-const VALID_PANES: readonly PaneValue[] = ["notes", "both", "canvas", "composer"];
-
-export function isPaneValue(v: string): v is PaneValue {
-  return (VALID_PANES as readonly string[]).includes(v);
-}
-
 /**
- * Per-user pane preference for the project split view. Reads default
- * to `null` — the client falls back to its own heuristic when no
- * preference is stored.
+ * Per-user pane preference for the project split view.
+ *
+ * The `pane` value is an opaque string owned by the client — either
+ * a legacy token (`notes`, `both`, `canvas`, `composer`) or the
+ * newer pipe format (`<paneA>|<paneB>|<layout>`). This service
+ * doesn't parse it; it just persists and returns it verbatim, letting
+ * the web app evolve its format without new migrations.
  */
 @Injectable()
 export class ProjectPanePrefsService {
@@ -35,14 +31,13 @@ export class ProjectPanePrefsService {
     ]);
   }
 
-  async get(projectId: string, actorUserId: string): Promise<PaneValue | null> {
+  async get(projectId: string, actorUserId: string): Promise<string | null> {
     await this.requireAccess(projectId, actorUserId);
     const row = await this.repo.find(actorUserId, projectId);
-    if (!row) return null;
-    return isPaneValue(row.pane) ? row.pane : null;
+    return row?.pane ?? null;
   }
 
-  async set(projectId: string, actorUserId: string, pane: PaneValue): Promise<void> {
+  async set(projectId: string, actorUserId: string, pane: string): Promise<void> {
     await this.requireAccess(projectId, actorUserId);
     await this.repo.upsert(actorUserId, projectId, pane);
   }

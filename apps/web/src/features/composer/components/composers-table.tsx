@@ -140,7 +140,7 @@ export function ComposersTable({
                   <Link href={`/composer/${row.original.id}`}>Open</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/project/${row.original.projectId}?mode=composer`}>
+                  <Link href={`/project/${row.original.projectId}?mode=notes%7Ccomposer%7Cboth`}>
                     Open in project
                   </Link>
                 </DropdownMenuItem>

@@ -5,12 +5,8 @@ import {
   ArrowLeft,
   Check,
   Cloud,
-  Columns2,
-  FileText,
   Focus,
-  LayoutGrid,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -19,15 +15,23 @@ import { FloatingAiLauncher } from "@/features/ai-chat";
 import { CanvasPane, extractDslLanguage, extractSourceOpen } from "@/features/canvas";
 import { ComposerPane } from "@/features/composer";
 import type { ComposerBlock } from "@/features/composer";
+import { ComponentsPane } from "@/features/components";
+import { MeetingsPane } from "@/features/meetings";
 import { NotesPane, type NotesEditorHandle } from "@/features/notes";
-import { renameProjectAction, setProjectPanePrefAction } from "@/features/projects";
+import {
+  parsePanePref,
+  renameProjectAction,
+  serializePanePref,
+  setProjectPanePrefAction,
+  type PaneLayout,
+  type PanePrefValue,
+  type PaneType,
+} from "@/features/projects";
 import { SharePopover } from "@/features/sharing";
 import { EditableTitle } from "@/components/editable-title";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-
-type Mode = "notes" | "both" | "canvas" | "composer";
+import { PanePicker } from "./pane-picker";
 
 interface ProjectSplitViewProps {
   project: Project;
@@ -36,17 +40,52 @@ interface ProjectSplitViewProps {
   initialDsl: string;
   workspaceSlug: string;
   /**
-   * Optional initial focus mode driven by `?mode=...` on the URL. The
-   * notes/canvas list-view "New …" buttons set this so the user lands
-   * on the pane that matches the button they clicked.
+   * Optional initial focus mode driven by `?mode=...` on the URL.
+   * Accepts either the legacy tokens (`notes`, `both`, `canvas`,
+   * `composer`) or the new pipe format `<paneA>|<paneB>|<layout>`.
    */
-  initialMode?: Mode;
-  /**
-   * Persisted per-user pane preference. Applied when no `initialMode`
-   * URL param is present. Null → the split view falls back to its
-   * heuristic (both if page+canvas, else whichever exists).
-   */
-  initialPanePref?: Mode | null;
+  initialMode?: string;
+  /** Raw persisted preference string — parsed on the client. */
+  initialPanePref?: string | null;
+}
+
+const DEFAULT_PREF: PanePrefValue = {
+  paneA: "notes",
+  paneB: "canvas",
+  layout: "both",
+};
+
+/**
+ * Pick the initial pane preference given the URL, persisted value,
+ * and what actually exists in the project.
+ */
+function resolveInitialPref(
+  urlMode: string | undefined,
+  persisted: string | null | undefined,
+  hasPage: boolean,
+  hasCanvas: boolean,
+): PanePrefValue {
+  const raw = urlMode ?? persisted ?? null;
+  const parsed = raw ? parsePanePref(raw) : null;
+  const seed = parsed ?? DEFAULT_PREF;
+
+  // Downgrade layout if the selected panes can't actually render
+  // (e.g. someone points to a canvas that no longer exists).
+  const aVisible = paneIsVisible(seed.paneA, hasPage, hasCanvas);
+  const bVisible = paneIsVisible(seed.paneB, hasPage, hasCanvas);
+  let layout: PaneLayout = seed.layout;
+  if (layout === "A" && !aVisible) layout = bVisible ? "B" : "both";
+  if (layout === "B" && !bVisible) layout = aVisible ? "A" : "both";
+
+  return { paneA: seed.paneA, paneB: seed.paneB, layout };
+}
+
+function paneIsVisible(t: PaneType, hasPage: boolean, hasCanvas: boolean): boolean {
+  if (t === "notes") return hasPage;
+  if (t === "canvas") return hasCanvas;
+  // Composer, meetings, and components are always mountable — the
+  // pane renders its own empty state if there's nothing to show.
+  return true;
 }
 
 export function ProjectSplitView({
@@ -58,37 +97,24 @@ export function ProjectSplitView({
   initialMode,
   initialPanePref,
 }: ProjectSplitViewProps) {
-  // Resolution order: URL `?mode=` > persisted per-user preference >
-  // heuristic. Preference is only honored if the pane it names is
-  // actually possible with the current project state (e.g. don't
-  // resolve to canvas mode when the project has no canvas).
-  function pickInitial(): Mode {
-    if (initialMode) return initialMode;
-    if (initialPanePref) {
-      if (initialPanePref === "canvas" && !canvas) return "notes";
-      if (initialPanePref === "both" && !(page && canvas)) return page ? "notes" : "canvas";
-      if (initialPanePref === "composer" && !page) return canvas ? "canvas" : "notes";
-      return initialPanePref;
-    }
-    return page && canvas ? "both" : page ? "notes" : "canvas";
-  }
-  const [mode, setModeState] = useState<Mode>(pickInitial);
+  const [pref, setPrefState] = useState<PanePrefValue>(() =>
+    resolveInitialPref(initialMode, initialPanePref, Boolean(page), Boolean(canvas)),
+  );
 
-  function setMode(next: Mode) {
-    setModeState(next);
-    void setProjectPanePrefAction(project.id, next);
+  function setPref(next: PanePrefValue) {
+    setPrefState(next);
+    void setProjectPanePrefAction(project.id, serializePanePref(next));
   }
+
   const [projectName, setProjectName] = useState(project.name);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
 
   /**
    * Holds the NotesEditor imperative handle (set via `onEditorReady`)
-   * so CanvasPane's "Save & insert into note" button can push a
-   * figure block straight into the live editor — no clipboard hop.
-   * Null when the notes pane isn't mounted (canvas-only mode).
+   * so sibling panes (canvas figure save, composer card drop) can
+   * push blocks into the live editor. Null when notes isn't mounted.
    */
   const notesEditorHandleRef = useRef<NotesEditorHandle | null>(null);
-  const showNotesAndCanvas = mode === "both" && page && canvas;
 
   function handleInsertFigureIntoNote(figureId: string) {
     if (!notesEditorHandleRef.current) {
@@ -129,12 +155,69 @@ export function ProjectSplitView({
     setTimeout(() => setSaveState("idle"), 2000);
   };
 
-  const hasBoth = Boolean(page && canvas);
-  const showNotes = hasBoth
-    ? mode === "notes" || mode === "both" || mode === "composer"
-    : Boolean(page);
-  const showCanvas = hasBoth ? mode === "canvas" || mode === "both" : Boolean(canvas);
-  const showComposer = mode === "composer" && Boolean(page);
+  const showA = pref.layout === "A" || pref.layout === "both";
+  const showB = pref.layout === "B" || pref.layout === "both";
+  const notesIsMounted = pref.paneA === "notes" && showA ? true : pref.paneB === "notes" && showB;
+  const canvasIsMounted =
+    (pref.paneA === "canvas" && showA) || (pref.paneB === "canvas" && showB);
+  // Only pass `onInsertFigureIntoNote` when BOTH the notes pane AND the
+  // canvas pane are currently mounted — otherwise the button has
+  // nowhere to insert into.
+  const canvasCanInsertIntoNote = notesIsMounted && canvasIsMounted;
+
+  function renderPane(kind: PaneType, side: "A" | "B") {
+    if (kind === "notes") {
+      if (!page) return <MissingPaneNotice label="This project has no note yet." />;
+      return (
+        <NotesPane
+          pageId={page.id}
+          initialContent={page.document}
+          initialSettings={page.settings ?? {}}
+          noteTitle={page.title}
+          initialVisibility={page.visibility}
+          initialPublicSlug={page.publicSlug}
+          workspaceSlug={workspaceSlug}
+          workspaceId={project.workspaceId}
+          onEditorReady={(handle) => {
+            notesEditorHandleRef.current = handle;
+          }}
+        />
+      );
+    }
+    if (kind === "canvas") {
+      if (!canvas) return <MissingPaneNotice label="This project has no canvas yet." />;
+      return (
+        <CanvasPane
+          canvasId={canvas.id}
+          initialDocument={canvas.document}
+          initialDsl={initialDsl}
+          initialLanguage={extractDslLanguage(canvas.diagramSchema)}
+          initialSourceOpen={extractSourceOpen(canvas.diagramSchema)}
+          canvasTitle={canvas.title}
+          initialVisibility={canvas.visibility}
+          initialPublicSlug={canvas.publicSlug}
+          workspaceSlug={workspaceSlug}
+          workspaceId={project.workspaceId}
+          onInsertFigureIntoNote={
+            canvasCanInsertIntoNote ? handleInsertFigureIntoNote : undefined
+          }
+        />
+      );
+    }
+    if (kind === "composer") {
+      return (
+        <ComposerPane
+          projectId={project.id}
+          onInsertBlock={notesIsMounted ? handleInsertComposerBlock : undefined}
+        />
+      );
+    }
+    if (kind === "meetings") {
+      return <MeetingsPane projectId={project.id} workspaceId={project.workspaceId} />;
+    }
+    return <ComponentsPane projectId={project.id} workspaceId={project.workspaceId} />;
+    void side; // reserved for future side-specific behavior
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -164,39 +247,12 @@ export function ProjectSplitView({
           />
         </div>
 
-
-        {hasBoth || page ? (
-          <ToggleGroup
-            type="single"
-            value={mode}
-            onValueChange={(v) => v && setMode(v as Mode)}
-            variant="outline"
-            size="sm"
-          >
-            <ToggleGroupItem value="notes" aria-label="Notes only">
-              <FileText className="h-3.5 w-3.5" />
-              Notes
-            </ToggleGroupItem>
-            {hasBoth ? (
-              <ToggleGroupItem value="both" aria-label="Notes and canvas">
-                <Columns2 className="h-3.5 w-3.5" />
-                Both
-              </ToggleGroupItem>
-            ) : null}
-            {hasBoth ? (
-              <ToggleGroupItem value="canvas" aria-label="Canvas only">
-                <LayoutGrid className="h-3.5 w-3.5" />
-                Canvas
-              </ToggleGroupItem>
-            ) : null}
-            {page ? (
-              <ToggleGroupItem value="composer" aria-label="Notes and Composer">
-                <Sparkles className="h-3.5 w-3.5" />
-                Composer
-              </ToggleGroupItem>
-            ) : null}
-          </ToggleGroup>
-        ) : null}
+        <PanePicker
+          paneA={pref.paneA}
+          paneB={pref.paneB}
+          layout={pref.layout}
+          onChange={setPref}
+        />
 
         <div className="flex items-center justify-end gap-1">
           <Tooltip>
@@ -235,57 +291,22 @@ export function ProjectSplitView({
       </header>
       <div className="flex flex-1 overflow-hidden">
         {/*
-         * Stable keys keep tldraw + BlockNote mounted across mode toggles.
-         * Without them, React reconciles by sibling index — when one pane
-         * disappears the other's index shifts and React unmounts/remounts it.
+         * Stable keys keep heavy embeds (tldraw, BlockNote) mounted
+         * across layout toggles. Keys are pane-type-based so swapping
+         * A → "canvas" doesn't accidentally remount an existing canvas
+         * pane that was already on B.
          */}
-        {showNotes && page ? (
+        {showA ? (
           <div
-            key="notes"
-            className={
-              (showCanvas && canvas) || showComposer ? "w-1/2 border-r" : "flex-1"
-            }
+            key={`A:${pref.paneA}`}
+            className={showB ? "w-1/2 border-r" : "flex-1"}
           >
-            <NotesPane
-              pageId={page.id}
-              initialContent={page.document}
-              initialSettings={page.settings ?? {}}
-              noteTitle={page.title}
-              initialVisibility={page.visibility}
-              initialPublicSlug={page.publicSlug}
-              workspaceSlug={workspaceSlug}
-              workspaceId={project.workspaceId}
-              onEditorReady={(handle) => {
-                notesEditorHandleRef.current = handle;
-              }}
-            />
+            {renderPane(pref.paneA, "A")}
           </div>
         ) : null}
-        {showComposer ? (
-          <div key="composer" className="w-1/2">
-            <ComposerPane
-              projectId={project.id}
-              onInsertBlock={handleInsertComposerBlock}
-            />
-          </div>
-        ) : null}
-        {showCanvas && canvas ? (
-          <div key="canvas" className={showNotes && page ? "w-1/2" : "flex-1"}>
-            <CanvasPane
-              canvasId={canvas.id}
-              initialDocument={canvas.document}
-              initialDsl={initialDsl}
-              initialLanguage={extractDslLanguage(canvas.diagramSchema)}
-              initialSourceOpen={extractSourceOpen(canvas.diagramSchema)}
-              canvasTitle={canvas.title}
-              initialVisibility={canvas.visibility}
-              initialPublicSlug={canvas.publicSlug}
-              workspaceSlug={workspaceSlug}
-              workspaceId={project.workspaceId}
-              onInsertFigureIntoNote={
-                showNotesAndCanvas ? handleInsertFigureIntoNote : undefined
-              }
-            />
+        {showB ? (
+          <div key={`B:${pref.paneB}`} className={showA ? "w-1/2" : "flex-1"}>
+            {renderPane(pref.paneB, "B")}
           </div>
         ) : null}
       </div>
@@ -294,6 +315,14 @@ export function ProjectSplitView({
         resourceId={project.id}
         resourceTitle={project.name}
       />
+    </div>
+  );
+}
+
+function MissingPaneNotice({ label }: { label: string }) {
+  return (
+    <div className="text-muted-foreground grid h-full place-items-center px-6 text-center text-sm">
+      {label}
     </div>
   );
 }

@@ -3,19 +3,22 @@ import { z } from "zod";
 import type { AuthenticatedRequest } from "../../../auth/supabase-auth.guard";
 import { SupabaseAuthGuard } from "../../../auth/supabase-auth.guard";
 import { ZodValidationPipe } from "../../../common/zod-validation.pipe";
-import {
-  ProjectPanePrefsService,
-  type PaneValue,
-} from "../../../service/project-pane-prefs.service";
+import { ProjectPanePrefsService } from "../../../service/project-pane-prefs.service";
 
 const IdParam = new ZodValidationPipe(z.string().min(1).max(64));
+/**
+ * `pane` is an opaque string owned by the client — either a single
+ * legacy token (`notes`, `both`, `canvas`, `composer`) or the newer
+ * `<paneA>|<paneB>|<layout>` pipe format. The server stores it as-is;
+ * validation lives on the write side to keep this endpoint tolerant.
+ */
 const PaneBodySchema = z.object({
-  pane: z.enum(["notes", "both", "canvas", "composer"]),
+  pane: z.string().min(1).max(120),
 });
 type PaneBody = z.infer<typeof PaneBodySchema>;
 
 interface PanePrefDto {
-  pane: PaneValue | null;
+  pane: string | null;
 }
 
 @Controller()

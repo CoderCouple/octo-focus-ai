@@ -6,6 +6,7 @@ export type { CreatorSummary, Visibility };
 export interface Meeting {
   id: string;
   workspaceId: string;
+  projectId: string | null;
   createdByUserId: string;
   title: string;
   description: string | null;
@@ -45,6 +46,7 @@ export interface WorkspaceMeetingSummary {
 export interface MeetingCreate {
   title?: string;
   description?: string | null;
+  projectId?: string | null;
 }
 
 export interface MeetingUpdate {

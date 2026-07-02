@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createMeetingAction,
   deleteMeetingAction,
+  listProjectMeetingsAction,
   listWorkspaceMeetingsAction,
   updateMeetingAction,
 } from "../actions/meetings-actions";
 import { meetingKeys } from "../constants";
-import type { MeetingCreate, MeetingUpdate, WorkspaceMeetingSummary } from "../types";
+import type { Meeting, MeetingCreate, MeetingUpdate, WorkspaceMeetingSummary } from "../types";
 
 function unwrap<T>(r: { success: true; data: T } | { success: false; message: string }): T {
   if (!r.success) throw new Error(r.message);
@@ -24,6 +25,15 @@ export function useWorkspaceMeetings(
     queryFn: async () => unwrap(await listWorkspaceMeetingsAction(workspaceId)),
     initialData,
     enabled: Boolean(workspaceId),
+  });
+}
+
+export function useProjectMeetings(projectId: string, initialData?: Meeting[]) {
+  return useQuery({
+    queryKey: meetingKeys.projectList(projectId),
+    queryFn: async () => unwrap(await listProjectMeetingsAction(projectId)),
+    initialData,
+    enabled: Boolean(projectId),
   });
 }
 

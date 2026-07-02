@@ -11,6 +11,10 @@ export function listWorkspaceMeetingsApi(workspaceId: string) {
   return serverFetch<WorkspaceMeetingSummary[]>(`/workspaces/${workspaceId}/meetings`);
 }
 
+export function listProjectMeetingsApi(projectId: string) {
+  return serverFetch<Meeting[]>(`/projects/${projectId}/meetings`);
+}
+
 export function getMeetingApi(id: string) {
   return serverFetch<Meeting>(`/meetings/${id}`);
 }

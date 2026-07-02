@@ -30,6 +30,10 @@ async function clientFetch<T>(path: string, init: RequestInit = {}): Promise<T> 
   return unwrapBaseResponse<T>(body, path);
 }
 
+export function listProjectComponentsClientApi(projectId: string): Promise<SavedComponent[]> {
+  return clientFetch<SavedComponent[]>(`/projects/${projectId}/saved-components`);
+}
+
 export function createSavedComponentClientApi(
   workspaceId: string,
   body: SavedComponentCreate,

@@ -7,6 +7,7 @@ export type ComponentLanguage = "html" | "tsx";
 export interface SavedComponent {
   id: string;
   workspaceId: string;
+  projectId: string | null;
   createdByUserId: string;
   title: string;
   description: string | null;

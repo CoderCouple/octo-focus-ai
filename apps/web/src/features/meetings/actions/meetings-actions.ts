@@ -6,6 +6,7 @@ import {
   createMeetingApi,
   deleteMeetingApi,
   getMeetingApi,
+  listProjectMeetingsApi,
   listWorkspaceMeetingsApi,
   updateMeetingApi,
 } from "../api/meetings-api";
@@ -13,6 +14,10 @@ import type { MeetingCreate, MeetingUpdate } from "../types";
 
 export async function listWorkspaceMeetingsAction(workspaceId: string) {
   return runAction(() => listWorkspaceMeetingsApi(workspaceId));
+}
+
+export async function listProjectMeetingsAction(projectId: string) {
+  return runAction(() => listProjectMeetingsApi(projectId));
 }
 
 export async function getMeetingAction(id: string) {

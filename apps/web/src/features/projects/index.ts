@@ -14,7 +14,18 @@ export {
   getProjectPanePrefAction,
   setProjectPanePrefAction,
 } from "./actions/pane-pref-actions";
-export type { PaneValue } from "./api/pane-pref-api";
+export type {
+  PaneLayout,
+  PaneType,
+  PanePrefValue,
+} from "./api/pane-pref-api";
+export {
+  PANE_TYPES,
+  isPaneLayout,
+  isPaneType,
+  parsePanePref,
+  serializePanePref,
+} from "./lib/pane-pref";
 // Server-only api fetchers are NOT re-exported here — barrel must stay
 // client-safe. RSCs import directly from `./api/projects-api`.
 export {

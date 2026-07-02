@@ -14,6 +14,10 @@ export function listWorkspaceComponentsApi(workspaceId: string) {
   );
 }
 
+export function listProjectComponentsApi(projectId: string) {
+  return serverFetch<SavedComponent[]>(`/projects/${projectId}/saved-components`);
+}
+
 export function getSavedComponentApi(id: string) {
   return serverFetch<SavedComponent>(`/saved-components/${id}`);
 }
