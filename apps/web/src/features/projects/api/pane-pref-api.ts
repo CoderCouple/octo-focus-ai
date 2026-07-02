@@ -9,7 +9,13 @@ import { serverFetch } from "@/lib/api/server-fetch";
  * the same. `meetings` and `components` are 1:N — the pane renders
  * a project-scoped list.
  */
-export type PaneType = "notes" | "canvas" | "composer" | "meetings" | "components";
+export type PaneType =
+  | "notes"
+  | "canvas"
+  | "composer"
+  | "meetings"
+  | "components"
+  | "transformer";
 
 /** Which slot(s) are visible in the split view. */
 export type PaneLayout = "A" | "both" | "B";

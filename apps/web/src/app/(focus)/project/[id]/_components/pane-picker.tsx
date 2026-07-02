@@ -1,6 +1,15 @@
 "use client";
 
-import { Blocks, ChevronDown, Columns2, FileText, LayoutGrid, Sparkles, Video } from "lucide-react";
+import {
+  Blocks,
+  ChevronDown,
+  Columns2,
+  FileText,
+  LayoutGrid,
+  Sparkles,
+  Video,
+  Wand2,
+} from "lucide-react";
 import type { PaneType } from "@/features/projects";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -19,11 +28,19 @@ const PANE_META: Record<
   notes: { label: "Notes", icon: FileText },
   canvas: { label: "Canvas", icon: LayoutGrid },
   composer: { label: "Composer", icon: Sparkles },
+  transformer: { label: "Transformer", icon: Wand2 },
   meetings: { label: "Meetings", icon: Video },
   components: { label: "Components", icon: Blocks },
 };
 
-const PANE_ORDER: PaneType[] = ["notes", "canvas", "composer", "meetings", "components"];
+const PANE_ORDER: PaneType[] = [
+  "notes",
+  "canvas",
+  "composer",
+  "transformer",
+  "meetings",
+  "components",
+];
 
 /**
  * [A ▼] [Both] [B ▼] — the layout toggle for the project split view.

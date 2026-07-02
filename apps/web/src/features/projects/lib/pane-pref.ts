@@ -6,6 +6,7 @@ export const PANE_TYPES: readonly PaneType[] = [
   "notes",
   "canvas",
   "composer",
+  "transformer",
   "meetings",
   "components",
 ] as const;

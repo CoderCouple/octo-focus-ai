@@ -1,3 +1,5 @@
+export { TransformerPane } from "./components/transformer-pane";
+export { NewTransformationDialog } from "./components/new-transformation-dialog";
 export type {
   CreateTransformationRequest,
   FileUploadResponse,

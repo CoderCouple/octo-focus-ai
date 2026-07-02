@@ -17,6 +17,7 @@ import { ComposerPane } from "@/features/composer";
 import type { ComposerBlock } from "@/features/composer";
 import { ComponentsPane } from "@/features/components";
 import { MeetingsPane } from "@/features/meetings";
+import { TransformerPane } from "@/features/transformer";
 import { NotesPane, type NotesEditorHandle } from "@/features/notes";
 import {
   parsePanePref,
@@ -214,6 +215,9 @@ export function ProjectSplitView({
     }
     if (kind === "meetings") {
       return <MeetingsPane projectId={project.id} workspaceId={project.workspaceId} />;
+    }
+    if (kind === "transformer") {
+      return <TransformerPane projectId={project.id} workspaceId={project.workspaceId} />;
     }
     return <ComponentsPane projectId={project.id} workspaceId={project.workspaceId} />;
     void side; // reserved for future side-specific behavior
