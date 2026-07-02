@@ -23,8 +23,11 @@ import { updateNoteAction } from "../actions/notes-actions";
 import { parseEmbedUrl } from "../lib/parse-embed-url";
 import { CodeBlock } from "./code-block";
 import { FigureBlock } from "./figure-block";
+import { FlashcardsBlock } from "./flashcards-block";
 import { GenerativeUiBlock } from "./generative-ui-block";
+import { InfographicBlock } from "./infographic-block";
 import { MermaidBlock } from "./mermaid-block";
+import { QuizBlock } from "./quiz-block";
 import { TableOfContentsRail } from "./table-of-contents-rail";
 
 const SAVE_DEBOUNCE_MS = 1200;
@@ -46,6 +49,13 @@ const schema = BlockNoteSchema.create({
     // path the /f/<id> public page uses. Pasted from the canvas
     // "Save figure" flow or inserted via the slash menu.
     figure: FigureBlock(),
+    // Transformer-produced artifacts. Each block stores a
+    // `transformationId` (source of truth) + a JSON snapshot (offline
+    // fallback). Inserted from the Transformer detail page's
+    // "Add to note" button.
+    quiz: QuizBlock(),
+    flashcards: FlashcardsBlock(),
+    infographic: InfographicBlock(),
   },
 });
 
