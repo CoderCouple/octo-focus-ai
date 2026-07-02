@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 const PANE_META: Record<
   PaneType,
@@ -52,13 +53,16 @@ export function PanePicker({ paneA, paneB, layout, onChange }: PanePickerProps) 
     onChange({ paneA, paneB: next, layout });
   }
 
+  const selectedClass = "bg-accent text-accent-foreground";
+
   return (
     <ButtonGroup>
       <Button
-        variant={layout === "A" ? "default" : "outline"}
+        variant="outline"
         size="sm"
         aria-pressed={layout === "A"}
         onClick={() => onChange({ paneA, paneB, layout: "A" })}
+        className={cn(layout === "A" && selectedClass)}
       >
         <AIcon className="size-3.5" />
         {A.label}
@@ -66,10 +70,10 @@ export function PanePicker({ paneA, paneB, layout, onChange }: PanePickerProps) 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant={layout === "A" ? "default" : "outline"}
+            variant="outline"
             size="sm"
             aria-label={`Change left pane (currently ${A.label})`}
-            className="px-1.5"
+            className={cn("px-1.5!", layout === "A" && selectedClass)}
           >
             <ChevronDown className="size-3.5" />
           </Button>
@@ -93,19 +97,21 @@ export function PanePicker({ paneA, paneB, layout, onChange }: PanePickerProps) 
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
-        variant={layout === "both" ? "default" : "outline"}
+        variant="outline"
         size="sm"
         aria-pressed={layout === "both"}
         onClick={() => onChange({ paneA, paneB, layout: "both" })}
+        className={cn(layout === "both" && selectedClass)}
       >
         <Columns2 className="size-3.5" />
         Both
       </Button>
       <Button
-        variant={layout === "B" ? "default" : "outline"}
+        variant="outline"
         size="sm"
         aria-pressed={layout === "B"}
         onClick={() => onChange({ paneA, paneB, layout: "B" })}
+        className={cn(layout === "B" && selectedClass)}
       >
         <BIcon className="size-3.5" />
         {B.label}
@@ -113,10 +119,10 @@ export function PanePicker({ paneA, paneB, layout, onChange }: PanePickerProps) 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant={layout === "B" ? "default" : "outline"}
+            variant="outline"
             size="sm"
             aria-label={`Change right pane (currently ${B.label})`}
-            className="px-1.5"
+            className={cn("px-1.5!", layout === "B" && selectedClass)}
           >
             <ChevronDown className="size-3.5" />
           </Button>

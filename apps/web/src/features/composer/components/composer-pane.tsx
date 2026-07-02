@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { streamComposerApi } from "../api/composers-client-api";
 import { composerKeys } from "../constants";
 import { useCompositionMessages, useProjectComposition } from "../hooks/use-composers";
@@ -101,7 +102,7 @@ export function ComposerPane({
       </div>
       <div className="border-t p-3">
         <div className="relative">
-          <textarea
+          <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -112,7 +113,7 @@ export function ComposerPane({
             }}
             placeholder="Ask Composer to research, draft, or explain…"
             rows={2}
-            className="border-input bg-background focus-visible:ring-ring w-full resize-none rounded-md border px-3 py-2 pr-11 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none"
+            className="resize-none pr-11"
           />
           <Button
             size="icon"
