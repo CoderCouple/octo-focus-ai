@@ -38,6 +38,8 @@ export const ID_PREFIXES = {
   figure: "fig",
   composition: "cps",
   compositionMessage: "cmm",
+  transformationTemplate: "xtp",
+  transformation: "xfm",
 } as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];
