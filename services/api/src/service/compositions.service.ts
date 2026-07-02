@@ -321,7 +321,6 @@ export class CompositionsService {
       const stream = this.client().messages.stream({
         model: DEFAULT_MODEL,
         max_tokens: MAX_TOKENS,
-        temperature: 0.4,
         system: SYSTEM_PROMPT,
         tools: TOOLS,
         tool_choice: { type: "any" },

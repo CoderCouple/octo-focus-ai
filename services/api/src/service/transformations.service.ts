@@ -379,10 +379,11 @@ export class TransformationsService {
 
     if (toolName === null) {
       // Markdown: plain text completion, no tools.
+      // `temperature` is intentionally omitted — Anthropic returns 400
+      // "temperature is deprecated for this model" on Opus 4.7+.
       const res = await this.client().messages.create({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        temperature: 0.3,
         system: systemPrompt,
         messages: [{ role: "user", content: userText }],
       });
@@ -396,7 +397,6 @@ export class TransformationsService {
     const res = await this.client().messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      temperature: 0.3,
       system: systemPrompt,
       tools: TOOLS,
       tool_choice: { type: "tool", name: toolName },

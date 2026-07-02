@@ -105,29 +105,50 @@ export class TransformationTemplatesService implements OnModuleInit {
   }
 
   async seedSystemTemplates(): Promise<void> {
+    // Idempotent: find all rows matching (name, isSystem=true), keep
+    // the oldest, delete any duplicates, then update the survivor
+    // with fresh prompt/description. Duplicates crept in via multiple
+    // concurrent boots during the initial rollout.
+    let removed = 0;
     for (const spec of SYSTEM_TEMPLATES) {
-      const existing = await this.repo.findByNameAndSystem(spec.name);
-      if (existing) {
-        // Keep prompt/description fresh with the code — upsert on
-        // every boot so operators can iterate without a DB touch.
-        await this.repo.updateById(existing.id, {
+      const existing = await this.repo.findAllByNameAndSystem(spec.name);
+      if (existing.length > 1) {
+        const [keep, ...extras] = existing;
+        for (const dup of extras) {
+          await this.repo.deleteById(dup.id);
+          removed += 1;
+        }
+        await this.repo.updateById(keep!.id, {
           description: spec.description,
           systemPrompt: spec.systemPrompt,
           outputKind: spec.outputKind,
           updatedAt: new Date(),
         });
-        continue;
+      } else if (existing.length === 1) {
+        await this.repo.updateById(existing[0]!.id, {
+          description: spec.description,
+          systemPrompt: spec.systemPrompt,
+          outputKind: spec.outputKind,
+          updatedAt: new Date(),
+        });
+      } else {
+        await this.repo.insert({
+          workspaceId: null,
+          name: spec.name,
+          description: spec.description,
+          systemPrompt: spec.systemPrompt,
+          outputKind: spec.outputKind,
+          isSystem: true,
+        });
       }
-      await this.repo.insert({
-        workspaceId: null,
-        name: spec.name,
-        description: spec.description,
-        systemPrompt: spec.systemPrompt,
-        outputKind: spec.outputKind,
-        isSystem: true,
-      });
     }
-    this.logger.log(`Seeded ${SYSTEM_TEMPLATES.length} system templates.`);
+    if (removed > 0) {
+      this.logger.log(
+        `Seeded ${SYSTEM_TEMPLATES.length} system templates; removed ${removed} duplicate(s).`,
+      );
+    } else {
+      this.logger.log(`Seeded ${SYSTEM_TEMPLATES.length} system templates.`);
+    }
   }
 
   async listAvailable(workspaceId: string): Promise<TransformationTemplate[]> {

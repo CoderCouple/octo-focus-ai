@@ -46,6 +46,19 @@ export class TransformationTemplatesRepository extends BaseRepository<
       .limit(1);
     return rows[0] ?? null;
   }
+
+  async findAllByNameAndSystem(name: string) {
+    return this.db
+      .select()
+      .from(transformationTemplates)
+      .where(
+        and(
+          eq(transformationTemplates.name, name),
+          eq(transformationTemplates.isSystem, true),
+        ),
+      )
+      .orderBy(transformationTemplates.createdAt);
+  }
 }
 
 @Injectable()
