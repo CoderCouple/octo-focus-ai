@@ -30,8 +30,7 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/diagrams/package.json packages/diagrams/
 COPY packages/ai/package.json packages/ai/
 COPY packages/cli/package.json packages/cli/
-RUN --mount=type=cache,target=/pnpm/store \
-    NODE_ENV=development pnpm install --frozen-lockfile
+RUN NODE_ENV=development pnpm install --frozen-lockfile
 
 # ─────────────────────────────────────────────────────────────
 # Build shared packages + the api. Only the packages the api
@@ -64,7 +63,6 @@ COPY --from=build /app/packages/diagrams/package.json ./packages/diagrams/
 COPY --from=build /app/packages/diagrams/dist ./packages/diagrams/dist
 COPY --from=build /app/packages/ai/package.json ./packages/ai/
 COPY --from=build /app/packages/ai/dist ./packages/ai/dist
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prod --filter @octofocus/api...
+RUN pnpm install --frozen-lockfile --prod --filter @octofocus/api...
 EXPOSE 3001
 CMD ["pnpm", "--filter", "@octofocus/api", "start"]
