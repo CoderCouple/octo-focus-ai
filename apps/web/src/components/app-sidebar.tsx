@@ -1,6 +1,14 @@
 "use client";
 
-import { Blocks, FileText, FolderKanban, LayoutGrid, Settings, Video } from "lucide-react";
+import {
+  Blocks,
+  FileText,
+  FolderKanban,
+  LayoutGrid,
+  Settings,
+  Sparkles,
+  Video,
+} from "lucide-react";
 import * as React from "react";
 
 import { NavMain } from "@/components/nav-main";
@@ -25,6 +33,7 @@ export function AppSidebar({ workspace, memberships, user, ...props }: AppSideba
     { title: "Projects", url: "/workspace/projects", icon: FolderKanban },
     { title: "Notes", url: "/workspace/notes", icon: FileText },
     { title: "Canvas", url: "/workspace/canvas", icon: LayoutGrid },
+    { title: "Composer", url: "/workspace/composer", icon: Sparkles },
     { title: "Meetings", url: "/workspace/meetings", icon: Video },
     { title: "Components", url: "/workspace/components", icon: Blocks },
     { title: "Settings", url: "/workspace/settings", icon: Settings },

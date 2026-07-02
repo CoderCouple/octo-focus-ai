@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getProjectCompositionAction,
   listCompositionMessagesAction,
+  listWorkspaceComposersAction,
 } from "../actions/composers-actions";
 import { composerKeys } from "../constants";
-import type { Composition, CompositionMessage } from "../types";
+import type { Composition, CompositionMessage, WorkspaceCompositionSummary } from "../types";
 
 function unwrap<T>(r: { success: true; data: T } | { success: false; message: string }): T {
   if (!r.success) throw new Error(r.message);
@@ -34,5 +35,17 @@ export function useCompositionMessages(
         : ([] as CompositionMessage[]),
     initialData,
     enabled: Boolean(compositionId),
+  });
+}
+
+export function useWorkspaceComposers(
+  workspaceId: string,
+  initialData?: WorkspaceCompositionSummary[],
+) {
+  return useQuery({
+    queryKey: composerKeys.workspaceList(workspaceId),
+    queryFn: async () => unwrap(await listWorkspaceComposersAction(workspaceId)),
+    initialData,
+    enabled: Boolean(workspaceId),
   });
 }

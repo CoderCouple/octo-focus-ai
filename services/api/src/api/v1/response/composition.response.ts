@@ -17,6 +17,15 @@ export interface CompositionMessageDto {
   createdAt: string;
 }
 
+export interface WorkspaceCompositionSummaryDto {
+  id: string;
+  projectId: string;
+  projectName: string;
+  updatedAt: string;
+  createdAt: string;
+  messageCount: number;
+}
+
 export function compositionToDto(row: Composition): CompositionDto {
   return {
     id: row.id,

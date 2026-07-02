@@ -15,6 +15,7 @@ import {
   compositionToDto,
   type CompositionDto,
   type CompositionMessageDto,
+  type WorkspaceCompositionSummaryDto,
 } from "../response/composition.response";
 
 const IdParam = new ZodValidationPipe(z.string().min(1).max(64));
@@ -37,6 +38,30 @@ export class CompositionsController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CompositionDto> {
     return compositionToDto(await this.service.getOrCreateForProject(projectId, req.user.id));
+  }
+
+  @Get("workspaces/:workspaceId/compositions")
+  async listForWorkspace(
+    @Param("workspaceId", IdParam) workspaceId: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<WorkspaceCompositionSummaryDto[]> {
+    const rows = await this.service.listForWorkspace(workspaceId, req.user.id);
+    return rows.map((r) => ({
+      id: r.id,
+      projectId: r.projectId,
+      projectName: r.projectName,
+      updatedAt: r.updatedAt.toISOString(),
+      createdAt: r.createdAt.toISOString(),
+      messageCount: r.messageCount,
+    }));
+  }
+
+  @Get("compositions/:id")
+  async getOne(
+    @Param("id", IdParam) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<CompositionDto> {
+    return compositionToDto(await this.service.getOne(id, req.user.id));
   }
 
   @Get("compositions/:id/messages")

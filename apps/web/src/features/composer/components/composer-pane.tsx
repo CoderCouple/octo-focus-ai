@@ -5,6 +5,8 @@ import {
   ArrowUpRight,
   Code2,
   Heading as HeadingIcon,
+  List,
+  ListOrdered,
   Loader2,
   Send,
   Text,
@@ -246,6 +248,22 @@ function BlockPreview({ block }: { block: ComposerBlock }) {
     const text = block.content[0]?.text ?? "";
     return <p className="text-sm whitespace-pre-wrap">{text}</p>;
   }
+  if (block.type === "bulletListItem") {
+    return (
+      <p className="text-sm whitespace-pre-wrap">
+        <span className="text-muted-foreground mr-2">•</span>
+        {block.content[0]?.text ?? ""}
+      </p>
+    );
+  }
+  if (block.type === "numberedListItem") {
+    return (
+      <p className="text-sm whitespace-pre-wrap">
+        <span className="text-muted-foreground mr-2">1.</span>
+        {block.content[0]?.text ?? ""}
+      </p>
+    );
+  }
   if (block.type === "richCode") {
     return (
       <pre className="bg-muted overflow-x-auto rounded p-2 text-xs">
@@ -260,5 +278,9 @@ function blockMeta(block: ComposerBlock): { label: string; icon: React.ReactNode
   if (block.type === "heading")
     return { label: `Heading ${block.props.level}`, icon: <HeadingIcon className="size-3" /> };
   if (block.type === "paragraph") return { label: "Paragraph", icon: <Text className="size-3" /> };
+  if (block.type === "bulletListItem")
+    return { label: "Bullet", icon: <List className="size-3" /> };
+  if (block.type === "numberedListItem")
+    return { label: "Numbered", icon: <ListOrdered className="size-3" /> };
   return { label: `Code · ${block.props.language}`, icon: <Code2 className="size-3" /> };
 }

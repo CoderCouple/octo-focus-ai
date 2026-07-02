@@ -7,6 +7,15 @@ export interface Composition {
   updatedAt: string;
 }
 
+export interface WorkspaceCompositionSummary {
+  id: string;
+  projectId: string;
+  projectName: string;
+  updatedAt: string;
+  createdAt: string;
+  messageCount: number;
+}
+
 export type ComposerBlockText = {
   type: "text";
   text: string;
@@ -20,6 +29,8 @@ export type ComposerBlockText = {
 export type ComposerBlock =
   | { type: "heading"; props: { level: 1 | 2 | 3 }; content: ComposerBlockText[] }
   | { type: "paragraph"; content: ComposerBlockText[] }
+  | { type: "bulletListItem"; content: ComposerBlockText[] }
+  | { type: "numberedListItem"; content: ComposerBlockText[] }
   | { type: "richCode"; props: { language: string; code: string } };
 
 export interface CompositionMessage {

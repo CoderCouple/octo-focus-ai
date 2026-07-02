@@ -14,7 +14,10 @@ import { Injectable, Logger } from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
 import { NotFound } from "../common/error/error-factory";
 import type { ComposerStreamRequest } from "../api/v1/request/composition.request";
-import { CompositionsRepository } from "../db/repository/compositions.repository";
+import {
+  CompositionsRepository,
+  type WorkspaceCompositionSummaryRow,
+} from "../db/repository/compositions.repository";
 import { ProjectsRepository } from "../db/repository/projects.repository";
 import {
   toComposition,
@@ -34,6 +37,7 @@ Every response you produce MUST be emitted as one or more block cards using the 
 Guidelines:
 - Lead with an emit_heading (level 2 or 3) that titles the section.
 - Follow with emit_paragraph for prose. Keep paragraphs tight — one idea per block.
+- Use emit_bullet or emit_numbered for lists — one call per item, in sequence.
 - Use emit_code for any snippet, config, or command. Always set a specific language.
 - If the user asks a short question, still emit at least one block (a paragraph is fine).
 - Do not add filler like "Sure!" or "Here's what I found:". Go straight to the content.
@@ -65,6 +69,30 @@ const TOOLS: Anthropic.Messages.Tool[] = [
     },
   },
   {
+    name: "emit_bullet",
+    description:
+      "Emit a bullet-list item. Call once per item — a sequence of consecutive emit_bullet calls renders as a bulleted list.",
+    input_schema: {
+      type: "object",
+      properties: {
+        text: { type: "string" },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "emit_numbered",
+    description:
+      "Emit a numbered-list item. Call once per item — a sequence of consecutive emit_numbered calls renders as an ordered list.",
+    input_schema: {
+      type: "object",
+      properties: {
+        text: { type: "string" },
+      },
+      required: ["text"],
+    },
+  },
+  {
     name: "emit_code",
     description: "Emit a syntax-highlighted code block. Use for code, config, or shell commands.",
     input_schema: {
@@ -85,6 +113,8 @@ const TOOLS: Anthropic.Messages.Tool[] = [
 export type ComposerBlock =
   | { type: "heading"; props: { level: 1 | 2 | 3 }; content: BlockText[] }
   | { type: "paragraph"; content: BlockText[] }
+  | { type: "bulletListItem"; content: BlockText[] }
+  | { type: "numberedListItem"; content: BlockText[] }
   | { type: "richCode"; props: { language: string; code: string } };
 
 interface BlockText {
@@ -116,6 +146,20 @@ function toolCallToBlock(name: string, input: unknown): ComposerBlock | null {
       const text = typeof obj.text === "string" ? obj.text : "";
       return {
         type: "paragraph",
+        content: [{ type: "text", text, styles: {} }],
+      };
+    }
+    case "emit_bullet": {
+      const text = typeof obj.text === "string" ? obj.text : "";
+      return {
+        type: "bulletListItem",
+        content: [{ type: "text", text, styles: {} }],
+      };
+    }
+    case "emit_numbered": {
+      const text = typeof obj.text === "string" ? obj.text : "";
+      return {
+        type: "numberedListItem",
         content: [{ type: "text", text, styles: {} }],
       };
     }
@@ -153,6 +197,31 @@ export class CompositionsService {
     }
     this.clientCache = new Anthropic({ apiKey });
     return this.clientCache;
+  }
+
+  async getOne(compositionId: string, actorUserId: string): Promise<Composition> {
+    const row = await this.repo.findById(compositionId);
+    if (!row) throw NotFound("Composition not found.");
+    const project = await this.projectsRepo.findById(row.projectId);
+    if (!project) throw NotFound("Project not found.");
+    await this.workspacesService.requireRole(actorUserId, project.workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    return toComposition(row);
+  }
+
+  async listForWorkspace(
+    workspaceId: string,
+    actorUserId: string,
+  ): Promise<WorkspaceCompositionSummaryRow[]> {
+    await this.workspacesService.requireRole(actorUserId, workspaceId, [
+      "OWNER",
+      "ADMIN",
+      "MEMBER",
+    ]);
+    return this.repo.listForWorkspace(workspaceId);
   }
 
   async getOrCreateForProject(projectId: string, actorUserId: string): Promise<Composition> {
@@ -337,6 +406,10 @@ function blockToToolName(block: ComposerBlock): string {
       return "emit_heading";
     case "paragraph":
       return "emit_paragraph";
+    case "bulletListItem":
+      return "emit_bullet";
+    case "numberedListItem":
+      return "emit_numbered";
     case "richCode":
       return "emit_code";
   }
@@ -347,6 +420,8 @@ function blockToToolInput(block: ComposerBlock): Record<string, unknown> {
     case "heading":
       return { level: block.props.level, text: block.content[0]?.text ?? "" };
     case "paragraph":
+    case "bulletListItem":
+    case "numberedListItem":
       return { text: block.content[0]?.text ?? "" };
     case "richCode":
       return { language: block.props.language, code: block.props.code };
