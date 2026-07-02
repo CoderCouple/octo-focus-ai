@@ -1,12 +1,14 @@
 "use client";
 
-import { AlertCircle, FileText, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowUpRight, FileText, Loader2 } from "lucide-react";
 import mermaid from "mermaid";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
 import { usePollTransformation } from "../hooks/use-transformer";
+import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
 import type {
   FlashcardsOutput,
   InfographicOutput,
@@ -49,6 +51,7 @@ function sanitizeSvg(svg: string): string {
 export function TransformationDetail({ initial }: { initial: Transformation }) {
   const { data } = usePollTransformation(initial.id, initial);
   const [rawView, setRawView] = useState(false);
+  const [insertOpen, setInsertOpen] = useState(false);
   const row = data ?? initial;
 
   const running = row.status === "running" || row.status === "pending";
@@ -78,18 +81,31 @@ export function TransformationDetail({ initial }: { initial: Transformation }) {
           <h1 className="text-2xl font-semibold">{row.title}</h1>
         </div>
         {row.status === "succeeded" ? (
-          <Toggle
-            pressed={rawView}
-            onPressedChange={setRawView}
-            size="sm"
-            aria-label="Raw markdown view"
-            title="Raw markdown view"
-          >
-            <FileText className="size-3.5" />
-            {rawView ? "Rich" : "Raw"}
-          </Toggle>
+          <div className="flex items-center gap-2">
+            <Toggle
+              pressed={rawView}
+              onPressedChange={setRawView}
+              size="sm"
+              aria-label="Raw markdown view"
+              title="Raw markdown view"
+            >
+              <FileText className="size-3.5" />
+              {rawView ? "Rich" : "Raw"}
+            </Toggle>
+            <Button size="sm" onClick={() => setInsertOpen(true)}>
+              <ArrowUpRight className="size-3.5" />
+              Add to note
+            </Button>
+          </div>
         ) : null}
       </header>
+
+      <InsertIntoNoteDialog
+        open={insertOpen}
+        onOpenChange={setInsertOpen}
+        workspaceId={row.workspaceId}
+        transformation={row}
+      />
 
       {running ? (
         <Card className="flex items-center gap-2 p-4">
