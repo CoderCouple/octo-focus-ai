@@ -71,6 +71,13 @@
       "when": 1782974111952,
       "tag": "0009_curvy_scrambler",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1783008013586,
+      "tag": "0010_absurd_lockheed",
+      "breakpoints": true
     }
   ]
 }

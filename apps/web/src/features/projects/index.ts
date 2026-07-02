@@ -10,6 +10,11 @@ export {
   listProjectsAction,
   renameProjectAction,
 } from "./actions/projects-actions";
+export {
+  getProjectPanePrefAction,
+  setProjectPanePrefAction,
+} from "./actions/pane-pref-actions";
+export type { PaneValue } from "./api/pane-pref-api";
 // Server-only api fetchers are NOT re-exported here — barrel must stay
 // client-safe. RSCs import directly from `./api/projects-api`.
 export {

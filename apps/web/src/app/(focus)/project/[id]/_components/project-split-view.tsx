@@ -20,7 +20,7 @@ import { CanvasPane, extractDslLanguage, extractSourceOpen } from "@/features/ca
 import { ComposerPane } from "@/features/composer";
 import type { ComposerBlock } from "@/features/composer";
 import { NotesPane, type NotesEditorHandle } from "@/features/notes";
-import { renameProjectAction } from "@/features/projects";
+import { renameProjectAction, setProjectPanePrefAction } from "@/features/projects";
 import { SharePopover } from "@/features/sharing";
 import { EditableTitle } from "@/components/editable-title";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,12 @@ interface ProjectSplitViewProps {
    * on the pane that matches the button they clicked.
    */
   initialMode?: Mode;
+  /**
+   * Persisted per-user pane preference. Applied when no `initialMode`
+   * URL param is present. Null → the split view falls back to its
+   * heuristic (both if page+canvas, else whichever exists).
+   */
+  initialPanePref?: Mode | null;
 }
 
 export function ProjectSplitView({
@@ -50,14 +56,28 @@ export function ProjectSplitView({
   initialDsl,
   workspaceSlug,
   initialMode,
+  initialPanePref,
 }: ProjectSplitViewProps) {
-  // Resolve mode: explicit URL param wins, otherwise pick a sensible
-  // default based on what panes exist. New projects always have both,
-  // so "both" is the common case. Legacy single-pane projects fall back
-  // to whichever pane is present.
-  const resolvedInitialMode: Mode =
-    initialMode ?? (page && canvas ? "both" : page ? "notes" : "canvas");
-  const [mode, setMode] = useState<Mode>(resolvedInitialMode);
+  // Resolution order: URL `?mode=` > persisted per-user preference >
+  // heuristic. Preference is only honored if the pane it names is
+  // actually possible with the current project state (e.g. don't
+  // resolve to canvas mode when the project has no canvas).
+  function pickInitial(): Mode {
+    if (initialMode) return initialMode;
+    if (initialPanePref) {
+      if (initialPanePref === "canvas" && !canvas) return "notes";
+      if (initialPanePref === "both" && !(page && canvas)) return page ? "notes" : "canvas";
+      if (initialPanePref === "composer" && !page) return canvas ? "canvas" : "notes";
+      return initialPanePref;
+    }
+    return page && canvas ? "both" : page ? "notes" : "canvas";
+  }
+  const [mode, setModeState] = useState<Mode>(pickInitial);
+
+  function setMode(next: Mode) {
+    setModeState(next);
+    void setProjectPanePrefAction(project.id, next);
+  }
   const [projectName, setProjectName] = useState(project.name);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
 
