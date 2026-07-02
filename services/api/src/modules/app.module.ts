@@ -20,6 +20,7 @@ import { PagesModule } from "./pages.module";
 import { PreferencesModule } from "./preferences.module";
 import { ProjectPanePrefsModule } from "./project-pane-prefs.module";
 import { ProjectsModule } from "./projects.module";
+import { TransformationsModule } from "./transformations.module";
 import { PublicModule } from "./public.module";
 import { PublishModule } from "./publish.module";
 import { SharingModule } from "./sharing.module";
@@ -40,6 +41,7 @@ import { WorkspacesModule } from "./workspaces.module";
     ComponentsModule,
     ComponentResourceModule,
     CompositionsModule,
+    TransformationsModule,
     ProjectPanePrefsModule,
     FigureResourceModule,
     SharingModule,
