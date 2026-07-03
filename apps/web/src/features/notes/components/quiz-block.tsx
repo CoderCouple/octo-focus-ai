@@ -3,7 +3,7 @@
 import { createReactBlockSpec } from "@blocknote/react";
 import { HelpCircle } from "lucide-react";
 import { useEffect, useState } from "react";
-import { QuizReadonlyView } from "@/features/quiz/components/quiz-readonly-view";
+import { AssessmentEngine } from "@/features/quiz/components/assessment-engine";
 import { normalizeQuizOutput } from "@/features/quiz/lib/normalize";
 import { getTransformationClientApi } from "@/features/transformer/api/transformer-client-api";
 import type { QuizOutput } from "@/features/transformer/types";
@@ -111,8 +111,11 @@ export const QuizBlock = createReactBlockSpec(quizBlockConfig, {
             · {data.questions.length} question{data.questions.length === 1 ? "" : "s"}
           </span>
         </header>
-        <div className="space-y-4 p-4">
-          <QuizReadonlyView data={data} />
+        <div className="bg-background p-4">
+          <AssessmentEngine
+            data={data}
+            storageKey={transformationId ? `quiz-block-${transformationId}` : null}
+          />
         </div>
       </div>
     );

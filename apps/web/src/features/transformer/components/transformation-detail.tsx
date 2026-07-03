@@ -12,7 +12,7 @@ import { usePollTransformation } from "../hooks/use-transformer";
 import { mermaidToMindElixir } from "../lib/mermaid-to-mindmap";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
 import { FlashcardsDeck } from "@/features/notes/components/flashcards-block";
-import { QuizReadonlyView } from "@/features/quiz/components/quiz-readonly-view";
+import { AssessmentEngine } from "@/features/quiz/components/assessment-engine";
 import { normalizeQuizOutput } from "@/features/quiz/lib/normalize";
 import { OUTPUT_META } from "../lib/output-meta";
 import { ShareTransformationDialog } from "./share-transformation-dialog";
@@ -205,7 +205,12 @@ export function TransformationDetail({
 function OutputPreview({ row }: { row: Transformation }) {
   switch (row.outputKind) {
     case "quiz":
-      return <QuizPreview data={row.output as QuizOutput} />;
+      return (
+        <QuizPreview
+          data={row.output as QuizOutput}
+          storageKey={`quiz-detail-${row.id}`}
+        />
+      );
     case "flashcards":
       return <FlashcardsPreview data={row.output as FlashcardsOutput} />;
     case "infographic":
@@ -217,8 +222,8 @@ function OutputPreview({ row }: { row: Transformation }) {
   }
 }
 
-function QuizPreview({ data }: { data: QuizOutput }) {
-  return <QuizReadonlyView data={data} />;
+function QuizPreview({ data, storageKey }: { data: QuizOutput; storageKey: string }) {
+  return <AssessmentEngine data={data} storageKey={storageKey} />;
 }
 
 function FlashcardsPreview({ data }: { data: FlashcardsOutput }) {
