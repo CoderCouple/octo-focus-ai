@@ -4,6 +4,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { Layers } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { FlashcardArray, type IFlashcard } from "react-quizlet-flashcard";
+import "react-quizlet-flashcard/dist/index.css";
 import { getTransformationClientApi } from "@/features/transformer/api/transformer-client-api";
 import type { FlashcardsOutput } from "@/features/transformer/types";
 
