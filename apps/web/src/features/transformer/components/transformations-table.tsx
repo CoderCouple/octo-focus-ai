@@ -22,8 +22,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Wand2 } from "lucide-react";
+import { BarChart3, Wand2 } from "lucide-react";
 import { NewTransformationDialog } from "./new-transformation-dialog";
+import { TransformationAnalyticsSheet } from "./transformation-analytics-sheet";
 import { useDeleteTransformation, useWorkspaceTransformations } from "../hooks/use-transformer";
 import { OUTPUT_META } from "../lib/output-meta";
 import type { Transformation, TransformationStatus } from "../types";
@@ -49,6 +50,7 @@ export function TransformationsTable({
   const { data: rows = initialData } = useWorkspaceTransformations(workspaceId, initialData);
   const remove = useDeleteTransformation(workspaceId);
   const [deleteTarget, setDeleteTarget] = useState<Transformation | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] = useState<Transformation | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   if (rows.length === 0) {
@@ -145,9 +147,13 @@ export function TransformationsTable({
                           <span className="sr-only">Open menu</span>
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-36">
+                      <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuItem asChild>
                           <Link href={`/transformer/${row.id}`}>Open</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setAnalyticsTarget(row)}>
+                          <BarChart3 className="size-3.5" />
+                          Analytics
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -191,6 +197,11 @@ export function TransformationsTable({
             });
           });
         }}
+      />
+      <TransformationAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        transformation={analyticsTarget}
       />
     </div>
   );
