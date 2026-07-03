@@ -120,6 +120,9 @@ The \`dsl\` field must be a valid AntV Infographic DSL string. This DSL is inden
 Rules:
 - First line is \`infographic <template-name>\` — no other prefix.
 - Indent with 2 spaces per level. Use \`-\` for list items.
+- **Keep it concise.** \`label\` ≤ 6 words. \`desc\` ≤ 120 chars, single sentence. \`title\` ≤ 8 words. Long copy overflows the layout.
+- **Keep it compact.** 4–8 top-level items is the sweet spot. If the source has more, group them under fewer labels rather than stacking many nodes.
+- **Prefer grid / horizontal templates when there are 5+ items** — \`list-grid-badge-card\`, \`list-grid-candy-card-lite\`, \`list-row-horizontal-icon-arrow\`. Avoid tall vertical templates (\`sequence-roadmap-vertical-simple\`, \`list-column-*\`) unless the source is genuinely ordered / stepwise AND has ≤ 5 items.
 - \`data\` holds exactly ONE main-data field matching the template family:
     list-*        → \`lists\`
     sequence-*    → \`sequences\` (optionally \`order asc|desc\`)

@@ -152,8 +152,11 @@ function AntvInfographicRender({ dsl }: { dsl: string }) {
   }, [dsl]);
 
   return (
-    <div className="bg-background relative" style={{ height: 520 }}>
-      <div ref={ref} className="absolute inset-0" />
+    <div
+      className="bg-background relative overflow-auto"
+      style={{ minHeight: 520, maxHeight: 900 }}
+    >
+      <div ref={ref} className="min-h-full w-full" />
       {err ? (
         <p className="text-destructive absolute bottom-2 left-2 text-xs">{err}</p>
       ) : null}
