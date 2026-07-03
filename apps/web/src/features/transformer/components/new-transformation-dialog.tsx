@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  FileText,
+  HelpCircle,
+  Image as ImageIcon,
+  Layers,
+  Network,
+  type LucideIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -14,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -23,11 +32,20 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { uploadFileClientApi } from "../api/transformer-client-api";
 import { useCreateTransformation, useTransformationTemplates } from "../hooks/use-transformer";
 import { useWorkspaceCanvases } from "@/features/canvas";
 import { useWorkspaceNotes } from "@/features/notes";
-import type { CreateTransformationRequest, SourceKind } from "../types";
+import type { CreateTransformationRequest, OutputKind, SourceKind } from "../types";
+
+const OUTPUT_ICON: Record<OutputKind, LucideIcon> = {
+  quiz: HelpCircle,
+  flashcards: Layers,
+  infographic: ImageIcon,
+  mindmap: Network,
+  markdown: FileText,
+};
 
 export interface NewTransformationDialogProps {
   open: boolean;
@@ -65,6 +83,12 @@ export function NewTransformationDialog({
       templates.find((t) => t.outputKind === "quiz") ?? templates[0];
     if (preferred) setTemplateId(preferred.id);
   }
+
+  // Stable output order: rich outputs first, then Summary.
+  const orderedTemplates = [
+    ...templates.filter((t) => t.outputKind !== "markdown"),
+    ...templates.filter((t) => t.outputKind === "markdown"),
+  ];
 
   function reset() {
     setText("");
@@ -141,33 +165,53 @@ export function NewTransformationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>New transformation</DialogTitle>
           <DialogDescription>
-            Turn a source into a quiz, flashcards, an infographic, a mind map, or a
-            summary.
+            Turn a source into a quiz, flashcards, an infographic, a mind map, or a summary.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
+        <div className="grid gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="xfm-template">Output</Label>
-            <Select value={templateId} onValueChange={setTemplateId}>
-              <SelectTrigger id="xfm-template">
-                <SelectValue placeholder="Pick an output type" />
-              </SelectTrigger>
-              <SelectContent>
-                {templates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                    <span className="text-muted-foreground ml-2 text-xs">
-                      {t.description}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label>Output</Label>
+            <RadioGroup
+              value={templateId}
+              onValueChange={setTemplateId}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5"
+            >
+              {orderedTemplates.map((t) => {
+                const Icon = OUTPUT_ICON[t.outputKind] ?? FileText;
+                const selected = t.id === templateId;
+                const fieldId = `xfm-output-${t.id}`;
+                return (
+                  <Label
+                    key={t.id}
+                    htmlFor={fieldId}
+                    className={cn(
+                      "border-border bg-card hover:border-foreground/40 has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-accent relative flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-3 text-left transition-colors",
+                    )}
+                  >
+                    <RadioGroupItem id={fieldId} value={t.id} className="sr-only" />
+                    <div
+                      className={cn(
+                        "bg-muted grid size-9 place-items-center rounded-md",
+                        selected && "bg-foreground text-background",
+                      )}
+                    >
+                      <Icon className="size-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{t.name}</p>
+                      <p className="text-muted-foreground line-clamp-2 text-xs font-normal">
+                        {t.description}
+                      </p>
+                    </div>
+                  </Label>
+                );
+              })}
+            </RadioGroup>
           </div>
 
           <div className="grid gap-2">
@@ -196,8 +240,7 @@ export function NewTransformationDialog({
                   type="url"
                 />
                 <p className="text-muted-foreground mt-2 text-xs">
-                  Articles are fetched and extracted server-side. Video URL support
-                  is coming soon.
+                  Articles are fetched and extracted server-side. Video URL support is coming soon.
                 </p>
               </TabsContent>
               <TabsContent value="note" className="mt-3 space-y-2">
@@ -247,8 +290,8 @@ export function NewTransformationDialog({
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 />
                 <p className="text-muted-foreground text-xs">
-                  Supported: PDF, DOCX, plain text, markdown. Extracted server-side;
-                  the file itself is not stored.
+                  Supported: PDF, DOCX, plain text, markdown. Extracted server-side; the file itself
+                  is not stored.
                 </p>
               </TabsContent>
             </Tabs>
