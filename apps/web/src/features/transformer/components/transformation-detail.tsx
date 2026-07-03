@@ -12,6 +12,8 @@ import { usePollTransformation } from "../hooks/use-transformer";
 import { mermaidToMindElixir } from "../lib/mermaid-to-mindmap";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
 import { FlashcardsDeck } from "@/features/notes/components/flashcards-block";
+import { QuizReadonlyView } from "@/features/quiz/components/quiz-readonly-view";
+import { normalizeQuizOutput } from "@/features/quiz/lib/normalize";
 import { OUTPUT_META } from "../lib/output-meta";
 import { ShareTransformationDialog } from "./share-transformation-dialog";
 import type {
@@ -216,36 +218,7 @@ function OutputPreview({ row }: { row: Transformation }) {
 }
 
 function QuizPreview({ data }: { data: QuizOutput }) {
-  if (!data.questions) return null;
-  return (
-    <div className="space-y-4">
-      {data.questions.map((q, i) => (
-        <div key={i}>
-          <p className="mb-1 text-sm font-medium">
-            {i + 1}. {q.question}
-          </p>
-          <ul className="space-y-0.5 text-sm">
-            {q.options.map((opt, j) => (
-              <li
-                key={j}
-                className={
-                  j === q.correctIndex
-                    ? "text-foreground font-medium"
-                    : "text-muted-foreground"
-                }
-              >
-                {j === q.correctIndex ? "✓ " : "  "}
-                {opt}
-              </li>
-            ))}
-          </ul>
-          {q.explanation ? (
-            <p className="text-muted-foreground mt-1 text-xs italic">{q.explanation}</p>
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
+  return <QuizReadonlyView data={data} />;
 }
 
 function FlashcardsPreview({ data }: { data: FlashcardsOutput }) {
@@ -378,14 +351,32 @@ function renderRaw(row: Transformation): string {
 
   switch (row.outputKind) {
     case "quiz": {
-      const q = output as QuizOutput;
-      return (q.questions ?? [])
+      const normalized = normalizeQuizOutput(output);
+      return normalized.questions
         .map((qq, i) => {
-          const opts = qq.options
-            .map((o, j) => `   ${j === qq.correctIndex ? "✅" : "-"} ${o}`)
-            .join("\n");
           const expl = qq.explanation ? `\n   > ${qq.explanation}` : "";
-          return `${i + 1}. ${qq.question}\n${opts}${expl}`;
+          if (qq.type === "SINGLE_SELECT") {
+            const opts = qq.options
+              .map((o, j) => `   ${j === qq.correctIndex ? "✅" : "-"} ${o}`)
+              .join("\n");
+            return `${i + 1}. ${qq.question}\n${opts}${expl}`;
+          }
+          if (qq.type === "MULTI_SELECT") {
+            const opts = qq.options
+              .map((o, j) => `   ${qq.correctIndices.includes(j) ? "✅" : "-"} ${o}`)
+              .join("\n");
+            return `${i + 1}. ${qq.question} [multi]\n${opts}${expl}`;
+          }
+          if (qq.type === "TRUE_FALSE") {
+            return `${i + 1}. ${qq.question}\n   ✅ ${qq.correct ? "True" : "False"}${expl}`;
+          }
+          const pairs = qq.leftItems
+            .map((li) => {
+              const r = qq.rightItems.find((ri) => ri.id === qq.correctMap[li.id]);
+              return `   - ${li.label} → ${r?.label ?? "?"}`;
+            })
+            .join("\n");
+          return `${i + 1}. ${qq.question}\n${pairs}${expl}`;
         })
         .join("\n\n");
     }

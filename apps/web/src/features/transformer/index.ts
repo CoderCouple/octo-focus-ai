@@ -11,6 +11,7 @@ export type {
   MindmapOutput,
   OutputKind,
   QuizOutput,
+  QuizQuestion,
   SourceKind,
   Transformation,
   TransformationOutput,

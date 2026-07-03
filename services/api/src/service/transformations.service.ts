@@ -50,21 +50,60 @@ export interface CreateTransformationInput {
 const TOOLS: Anthropic.Messages.Tool[] = [
   {
     name: "emit_quiz",
-    description: "Emit a multiple-choice quiz.",
+    description:
+      "Emit a mixed-type quiz. Each question has a `type` discriminator: SINGLE_SELECT, MULTI_SELECT, TRUE_FALSE, or MATCH_THE_FOLLOWING. See the system prompt for the exact shape per type.",
     input_schema: {
       type: "object",
       properties: {
         questions: {
           type: "array",
+          minItems: 4,
           items: {
             type: "object",
             properties: {
+              type: {
+                type: "string",
+                enum: [
+                  "SINGLE_SELECT",
+                  "MULTI_SELECT",
+                  "TRUE_FALSE",
+                  "MATCH_THE_FOLLOWING",
+                ],
+              },
               question: { type: "string" },
-              options: { type: "array", items: { type: "string" }, minItems: 2 },
+              options: { type: "array", items: { type: "string" } },
               correctIndex: { type: "integer", minimum: 0 },
+              correctIndices: { type: "array", items: { type: "integer", minimum: 0 } },
+              correct: { type: "boolean" },
+              leftItems: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    label: { type: "string" },
+                  },
+                  required: ["id", "label"],
+                },
+              },
+              rightItems: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    label: { type: "string" },
+                  },
+                  required: ["id", "label"],
+                },
+              },
+              correctMap: {
+                type: "object",
+                additionalProperties: { type: "string" },
+              },
               explanation: { type: "string" },
             },
-            required: ["question", "options", "correctIndex"],
+            required: ["type", "question"],
           },
         },
       },

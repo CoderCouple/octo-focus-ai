@@ -21,13 +21,38 @@ export interface TransformationTemplate {
 }
 
 /** Structured output shapes — mirror the tool-use tool inputs. */
+export type QuizQuestion =
+  | {
+      type: "SINGLE_SELECT";
+      question: string;
+      options: string[];
+      correctIndex: number;
+      explanation?: string;
+    }
+  | {
+      type: "MULTI_SELECT";
+      question: string;
+      options: string[];
+      correctIndices: number[];
+      explanation?: string;
+    }
+  | {
+      type: "TRUE_FALSE";
+      question: string;
+      correct: boolean;
+      explanation?: string;
+    }
+  | {
+      type: "MATCH_THE_FOLLOWING";
+      question: string;
+      leftItems: Array<{ id: string; label: string }>;
+      rightItems: Array<{ id: string; label: string }>;
+      correctMap: Record<string, string>;
+      explanation?: string;
+    };
+
 export interface QuizOutput {
-  questions: Array<{
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation?: string;
-  }>;
+  questions: QuizQuestion[];
 }
 
 export interface FlashcardsOutput {

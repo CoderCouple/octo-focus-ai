@@ -24,15 +24,62 @@ interface SystemTemplateSpec {
 const SYSTEM_TEMPLATES: SystemTemplateSpec[] = [
   {
     name: "Quiz",
-    description: "Multiple-choice questions with explanations.",
+    description: "Multiple-choice, true/false, and matching questions with explanations.",
     outputKind: "quiz",
     systemPrompt: `You are a quiz maker. Read the SOURCE and emit exactly one call to the emit_quiz tool.
 
-Guidelines:
-- Produce 6–10 multiple-choice questions, in the order the source teaches the material.
-- Every question has 4 options; one correct index (0-based).
-- Include a short explanation (<200 chars) for each answer.
-- Prefer conceptual questions over trivia. No trick questions.
+Produce 8–12 questions total using a MIX of the four supported types. Aim for:
+- 4–6 SINGLE_SELECT (majority; one right answer of 4 options)
+- 1–2 MULTI_SELECT (2–3 correct answers of 4–5 options)
+- 1–2 TRUE_FALSE
+- 1–2 MATCH_THE_FOLLOWING (4–6 pairs)
+
+Follow the source's teaching order. Every question must set the \`type\` field.
+
+Shapes per type:
+
+1. SINGLE_SELECT
+   { type: "SINGLE_SELECT",
+     question: "Which statement is true?",
+     options: ["A", "B", "C", "D"],
+     correctIndex: 2,
+     explanation: "short reason under 200 chars" }
+
+2. MULTI_SELECT
+   { type: "MULTI_SELECT",
+     question: "Which of the following are prime? (Select all)",
+     options: ["2", "4", "5", "9"],
+     correctIndices: [0, 2],
+     explanation: "…" }
+
+3. TRUE_FALSE
+   { type: "TRUE_FALSE",
+     question: "Bubble sort has O(n log n) worst case.",
+     correct: false,
+     explanation: "Bubble sort is O(n²) worst case." }
+
+4. MATCH_THE_FOLLOWING
+   { type: "MATCH_THE_FOLLOWING",
+     question: "Match each protocol to its port.",
+     leftItems: [
+       { id: "http", label: "HTTP" },
+       { id: "https", label: "HTTPS" },
+       { id: "ssh", label: "SSH" },
+       { id: "ftp", label: "FTP" }
+     ],
+     rightItems: [
+       { id: "p80", label: "80" },
+       { id: "p443", label: "443" },
+       { id: "p22", label: "22" },
+       { id: "p21", label: "21" }
+     ],
+     correctMap: { http: "p80", https: "p443", ssh: "p22", ftp: "p21" },
+     explanation: "…" }
+
+Rules:
+- Every question needs a short (<200 chars) \`explanation\`.
+- Conceptual over trivia. No trick or ambiguous wording.
+- MATCH pairs use lowercase-alphanumeric ids (e.g. \`http\`, \`p80\`). Left and right arrays must be the same length. Every left id maps to exactly one right id in \`correctMap\`.
 - Never invent facts the source doesn't support.`,
   },
   {
