@@ -271,12 +271,53 @@ function InfographicPreview({ data }: { data: InfographicOutput }) {
   return (
     <div>
       {data.title ? <p className="mb-2 text-sm font-medium">{data.title}</p> : null}
-      <div
-        className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[600px] [&_svg]:w-full [&_svg]:max-w-full"
-        dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg ?? "") }}
-      />
+      {data.dsl ? (
+        <AntvInfographicRender dsl={data.dsl} />
+      ) : (
+        <div
+          className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[600px] [&_svg]:w-full [&_svg]:max-w-full"
+          dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg ?? "") }}
+        />
+      )}
       {data.caption ? (
         <p className="text-muted-foreground mt-2 text-xs">{data.caption}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function AntvInfographicRender({ dsl }: { dsl: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ref.current || !dsl) return;
+    let disposed = false;
+    let instance: { destroy: () => void } | null = null;
+    void import("@antv/infographic").then(({ Infographic }) => {
+      if (disposed || !ref.current) return;
+      try {
+        const inst = new Infographic({
+          container: ref.current,
+          width: "100%",
+          height: "100%",
+        });
+        inst.render(dsl);
+        instance = inst as { destroy: () => void };
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Failed to render infographic");
+      }
+    });
+    return () => {
+      disposed = true;
+      instance?.destroy();
+    };
+  }, [dsl]);
+  return (
+    <div className="bg-background relative rounded-lg border" style={{ height: 560 }}>
+      <div ref={ref} className="absolute inset-0" />
+      {err ? (
+        <p className="text-destructive absolute bottom-2 left-2 text-xs">{err}</p>
       ) : null}
     </div>
   );

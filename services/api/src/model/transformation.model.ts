@@ -36,7 +36,10 @@ export interface FlashcardsOutput {
 
 export interface InfographicOutput {
   title: string;
-  svg: string;
+  /** AntV Infographic DSL. New rows always carry this. */
+  dsl?: string;
+  /** Legacy inline SVG from the previous output format. */
+  svg?: string;
   caption?: string;
 }
 

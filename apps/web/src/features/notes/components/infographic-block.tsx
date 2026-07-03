@@ -2,13 +2,13 @@
 
 import { createReactBlockSpec } from "@blocknote/react";
 import { Image as ImageIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getTransformationClientApi } from "@/features/transformer/api/transformer-client-api";
 import type { InfographicOutput } from "@/features/transformer/types";
 
 const PLACEHOLDER: InfographicOutput = {
   title: "Infographic",
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><text x="400" y="300" text-anchor="middle" font-family="system-ui" font-size="24" fill="currentColor">Placeholder — replace via the Transformer.</text></svg>`,
+  dsl: `infographic list-row-horizontal-icon-arrow\ndata\n  title Placeholder\n  items\n    - label Replace via Transformer\n      icon sparkles`,
 };
 
 export const infographicBlockConfig = {
@@ -25,7 +25,9 @@ function parseSnapshot(raw: string): InfographicOutput {
   if (!raw) return PLACEHOLDER;
   try {
     const parsed = JSON.parse(raw) as InfographicOutput;
-    if (parsed && typeof parsed.svg === "string") return parsed;
+    if (parsed && (typeof parsed.dsl === "string" || typeof parsed.svg === "string")) {
+      return parsed;
+    }
   } catch {
     // fall through
   }
@@ -33,9 +35,9 @@ function parseSnapshot(raw: string): InfographicOutput {
 }
 
 /**
- * Regex-based SVG sanitizer. The server already sanitizes on write,
- * but we re-scrub on read too — cheap and defense-in-depth for
- * snapshots that predate the server-side scrub.
+ * Legacy SVG sanitizer. Only used on rows created before we switched
+ * to the AntV Infographic DSL — new rows go through the library which
+ * owns rendering and doesn't emit inline SVG from the LLM.
  */
 function sanitizeSvg(svg: string): string {
   return svg
@@ -49,7 +51,14 @@ function sanitizeSvg(svg: string): string {
 export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
   toExternalHTML: ({ block }) => {
     const data = parseSnapshot(block.props.snapshot as string);
-    return <div dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg) }} />;
+    if (data.dsl) {
+      return (
+        <pre>
+          <code className="language-infographic">{data.dsl}</code>
+        </pre>
+      );
+    }
+    return <div dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg ?? "") }} />;
   },
   render: ({ block, editor }) => {
     const transformationId = (block.props.transformationId as string) || "";
@@ -63,7 +72,7 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
       void getTransformationClientApi(transformationId).then((row) => {
         if (!alive) return;
         const next = row.output as InfographicOutput;
-        if (!next || typeof next.svg !== "string") return;
+        if (!next || (typeof next.dsl !== "string" && typeof next.svg !== "string")) return;
         setData(next);
         if (editor.isEditable) {
           const nextSnapshot = JSON.stringify(next);
@@ -89,10 +98,14 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
           <ImageIcon className="size-4" />
           <span>{data.title || title || "Infographic"}</span>
         </header>
-        <div
-          className="bg-background flex items-center justify-center overflow-hidden p-4 [&_svg]:h-auto [&_svg]:max-h-[600px] [&_svg]:w-full [&_svg]:max-w-full"
-          dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg) }}
-        />
+        {data.dsl ? (
+          <AntvInfographicRender dsl={data.dsl} />
+        ) : (
+          <div
+            className="bg-background flex items-center justify-center overflow-hidden p-4 [&_svg]:h-auto [&_svg]:max-h-[600px] [&_svg]:w-full [&_svg]:max-w-full"
+            dangerouslySetInnerHTML={{ __html: sanitizeSvg(data.svg ?? "") }}
+          />
+        )}
         {data.caption ? (
           <p className="text-muted-foreground border-t px-3 py-2 text-xs">
             {data.caption}
@@ -102,3 +115,48 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
     );
   },
 });
+
+/**
+ * Renders an AntV Infographic DSL into the container. Loads the
+ * runtime lazily — the library pulls in d3 + culori + roughjs + etc,
+ * and we only need it when a block is actually mounted.
+ */
+function AntvInfographicRender({ dsl }: { dsl: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ref.current || !dsl) return;
+    let disposed = false;
+    let instance: { destroy: () => void } | null = null;
+
+    void import("@antv/infographic").then(({ Infographic }) => {
+      if (disposed || !ref.current) return;
+      try {
+        const inst = new Infographic({
+          container: ref.current,
+          width: "100%",
+          height: "100%",
+        });
+        inst.render(dsl);
+        instance = inst as { destroy: () => void };
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Failed to render infographic");
+      }
+    });
+
+    return () => {
+      disposed = true;
+      instance?.destroy();
+    };
+  }, [dsl]);
+
+  return (
+    <div className="bg-background relative" style={{ height: 520 }}>
+      <div ref={ref} className="absolute inset-0" />
+      {err ? (
+        <p className="text-destructive absolute bottom-2 left-2 text-xs">{err}</p>
+      ) : null}
+    </div>
+  );
+}

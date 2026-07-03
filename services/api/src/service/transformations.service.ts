@@ -94,15 +94,20 @@ const TOOLS: Anthropic.Messages.Tool[] = [
   },
   {
     name: "emit_infographic",
-    description: "Emit a monochrome SVG infographic.",
+    description:
+      "Emit an infographic as an AntV Infographic DSL string. The DSL starts with `infographic <template-name>` and includes a `data` block. See the system prompt for the syntax + template list.",
     input_schema: {
       type: "object",
       properties: {
         title: { type: "string" },
-        svg: { type: "string" },
+        dsl: {
+          type: "string",
+          description:
+            "Full AntV Infographic DSL. First line is `infographic <template>`. Then a `data` block with template-appropriate fields (lists / sequences / compares / values / root / nodes / items).",
+        },
         caption: { type: "string" },
       },
-      required: ["title", "svg"],
+      required: ["title", "dsl"],
     },
   },
   {
@@ -409,6 +414,8 @@ export class TransformationsService {
     if (!toolUse) throw new Error("LLM did not call the required tool.");
     const input = toolUse.input as Record<string, unknown>;
 
+    // Legacy SVG path — kept only for pre-@antv/infographic rows.
+    // New outputs use the DSL field; nothing to sanitize.
     if (outputKind === "infographic" && typeof input.svg === "string") {
       input.svg = sanitizeSvg(input.svg);
     }

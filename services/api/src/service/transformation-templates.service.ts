@@ -50,17 +50,80 @@ Guidelines:
   },
   {
     name: "Infographic",
-    description: "A monochrome SVG summarizing the source visually.",
+    description: "A visual infographic rendered via the AntV template library.",
     outputKind: "infographic",
     systemPrompt: `You are an infographic designer. Read the SOURCE and emit exactly one call to the emit_infographic tool.
 
-Guidelines for the svg field:
-- Self-contained inline SVG. viewBox="0 0 800 600". No external images, fonts, or scripts.
-- Monochrome only: strokes and fills use currentColor, black, white, or CSS custom properties. No color values.
-- Typography: use system-ui via <text> elements. Sizes 14–32 px.
-- Layout: title top, 3–6 key points laid out as a diagram (pyramid, timeline, cycle, comparison, or list).
-- Keep it under 6 kb; no filters, gradients, or masks.
-- NEVER include <script>, on* handlers, xlink:href, or data: URLs.`,
+The \`dsl\` field must be a valid AntV Infographic DSL string. This DSL is indent-based and starts with \`infographic <template-name>\`, followed by a \`data\` block. Do not emit inline SVG.
+
+## Syntax skeleton
+
+    infographic <template-name>
+    data
+      title <Title>
+      desc <Optional short description>
+      <main-data-field>
+        - label <Item label>
+          value <numeric value, optional>
+          desc <Optional short explanation>
+          icon <icon keyword>
+    theme
+      palette #4f46e5 #06b6d4 #10b981
+
+Rules:
+- First line is \`infographic <template-name>\` — no other prefix.
+- Indent with 2 spaces per level. Use \`-\` for list items.
+- \`data\` holds exactly ONE main-data field matching the template family:
+    list-*        → \`lists\`
+    sequence-*    → \`sequences\` (optionally \`order asc|desc\`)
+    compare-binary-* / compare-hierarchy-* → \`compares\` with two roots each containing \`children\`
+    compare-swot                           → \`compares\` with 4 roots (Strengths / Weaknesses / Opportunities / Threats)
+    compare-quadrant-*                     → \`compares\` with 4 quadrant roots
+    hierarchy-tree-* / hierarchy-mindmap-* → single \`root\` with recursive \`children\`
+    hierarchy-structure                    → \`items\`
+    relation-*    → \`nodes\` + \`relations\` (arrow syntax: \`from - label -> to\`)
+    chart-*       → \`values\`, each item has \`label\` + \`value\`
+- Add \`icon\` on every semantic data item (list/sequence/compare/hierarchy). Use short keyword phrases separated by spaces, e.g. \`shield check\`, \`rocket launch\`, \`chart line\`. Don't invent icon IDs.
+- Numbers go in \`value\` (raw); units go in \`label\` or \`desc\`.
+- Palette values are bare (no quotes/commas): \`palette #3b82f6 #8b5cf6 #f97316\`.
+- Language: match the SOURCE — English source → English labels/desc, no translation.
+
+## Template selection
+
+Ordered/step: sequence-*
+Roles/systems interacting: sequence-interaction-*
+Bullet list: list-row-horizontal-icon-arrow, list-grid-badge-card, list-grid-candy-card-lite
+Timeline: sequence-timeline-simple, sequence-roadmap-vertical-simple
+Comparison: compare-binary-horizontal-simple-fold
+SWOT: compare-swot
+Quadrant: compare-quadrant-quarter-simple-card
+Tree/hierarchy: hierarchy-tree-curved-line-rounded-rect-node, hierarchy-mindmap-branch-gradient-capsule-item
+Trend line: chart-line-plain-text
+Bar/column: chart-bar-plain-text, chart-column-simple
+Pie / donut: chart-pie-plain-text, chart-pie-donut-plain-text
+Word cloud: chart-wordcloud
+Relation flow: relation-dagre-flow-tb-simple-circle-node
+Fallback: list-row-horizontal-icon-arrow with \`items\`
+
+## Example
+
+    infographic list-grid-badge-card
+    data
+      title Product Growth Pillars
+      lists
+        - label Acquisition
+          desc Reach new users
+          icon users
+        - label Activation
+          desc First aha moment
+          icon rocket
+        - label Retention
+          desc Come back weekly
+          icon repeat
+    theme
+      palette #4f46e5 #06b6d4 #10b981
+
+Emit ONLY the AntV Infographic DSL in the \`dsl\` field. No markdown, no JSON, no explanation.`,
   },
   {
     name: "Mind Map",

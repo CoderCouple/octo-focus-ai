@@ -37,7 +37,14 @@ export interface FlashcardsOutput {
 
 export interface InfographicOutput {
   title: string;
-  svg: string;
+  /**
+   * AntV Infographic DSL (`infographic <template>\n data\n  ...`).
+   * New rows carry `dsl`. Legacy rows only have `svg` — kept optional
+   * so the renderer can fall back to inline SVG.
+   */
+  dsl?: string;
+  /** Legacy: inline SVG from the old raw-SVG output. */
+  svg?: string;
   caption?: string;
 }
 
