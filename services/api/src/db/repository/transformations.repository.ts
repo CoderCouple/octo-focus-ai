@@ -114,4 +114,17 @@ export class TransformationsRepository extends BaseRepository<typeof transformat
       .limit(1);
     return rows[0] ?? null;
   }
+
+  /**
+   * Reassign every run pointing at `fromTemplateId` to `toTemplateId`.
+   * Used by the seeder when deduping duplicated system templates —
+   * we can't drop a template while runs still reference it (FK
+   * constraint ON DELETE RESTRICT).
+   */
+  async reassignTemplate(fromTemplateId: string, toTemplateId: string) {
+    await this.db
+      .update(transformations)
+      .set({ templateId: toTemplateId })
+      .where(eq(transformations.templateId, fromTemplateId));
+  }
 }

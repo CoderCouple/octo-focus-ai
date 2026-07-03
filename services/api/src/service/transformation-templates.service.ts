@@ -4,7 +4,10 @@
  * them out of the box.
  */
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { TransformationTemplatesRepository } from "../db/repository/transformations.repository";
+import {
+  TransformationTemplatesRepository,
+  TransformationsRepository,
+} from "../db/repository/transformations.repository";
 import {
   toTransformationTemplate,
   type OutputKind,
@@ -92,7 +95,10 @@ Guidelines:
 export class TransformationTemplatesService implements OnModuleInit {
   private readonly logger = new Logger(TransformationTemplatesService.name);
 
-  constructor(private readonly repo: TransformationTemplatesRepository) {}
+  constructor(
+    private readonly repo: TransformationTemplatesRepository,
+    private readonly transformationsRepo: TransformationsRepository,
+  ) {}
 
   async onModuleInit() {
     try {
@@ -115,6 +121,10 @@ export class TransformationTemplatesService implements OnModuleInit {
       if (existing.length > 1) {
         const [keep, ...extras] = existing;
         for (const dup of extras) {
+          // FK on transformations.template_id is ON DELETE RESTRICT.
+          // Reassign any runs pointing at the duplicate to the
+          // survivor first, then drop the duplicate.
+          await this.transformationsRepo.reassignTemplate(dup.id, keep!.id);
           await this.repo.deleteById(dup.id);
           removed += 1;
         }
