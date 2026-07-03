@@ -25,19 +25,12 @@ import {
 import { Wand2 } from "lucide-react";
 import { NewTransformationDialog } from "./new-transformation-dialog";
 import { useDeleteTransformation, useWorkspaceTransformations } from "../hooks/use-transformer";
-import type { OutputKind, Transformation, TransformationStatus } from "../types";
+import { OUTPUT_META } from "../lib/output-meta";
+import type { Transformation, TransformationStatus } from "../types";
 
 function formatUpdated(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-
-const OUTPUT_LABEL: Record<OutputKind, string> = {
-  quiz: "Quiz",
-  flashcards: "Flashcards",
-  infographic: "Infographic",
-  mindmap: "Mind Map",
-  markdown: "Summary",
-};
 
 const STATUS_VARIANT: Record<TransformationStatus, "default" | "secondary" | "destructive"> = {
   succeeded: "default",
@@ -118,7 +111,16 @@ export function TransformationsTable({
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{OUTPUT_LABEL[row.outputKind]}</Badge>
+                    {(() => {
+                      const meta = OUTPUT_META[row.outputKind];
+                      const Icon = meta.icon;
+                      return (
+                        <Badge variant="outline" className="gap-1.5">
+                          <Icon className="size-3" />
+                          {meta.label}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs">
                     {row.sourceKind}

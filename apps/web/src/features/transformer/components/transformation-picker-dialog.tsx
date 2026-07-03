@@ -14,15 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceTransformations } from "../hooks/use-transformer";
+import { OUTPUT_META } from "../lib/output-meta";
 import type { OutputKind, Transformation } from "../types";
-
-const OUTPUT_LABEL: Record<OutputKind, string> = {
-  quiz: "Quiz",
-  flashcards: "Flashcards",
-  infographic: "Infographic",
-  mindmap: "Mind Map",
-  markdown: "Summary",
-};
 
 export interface TransformationPickerDialogProps {
   open: boolean;
@@ -65,7 +58,7 @@ export function TransformationPickerDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            Insert {filterKind ? OUTPUT_LABEL[filterKind].toLowerCase() : "transformation"}
+            Insert {filterKind ? OUTPUT_META[filterKind].label.toLowerCase() : "transformation"}
           </DialogTitle>
           <DialogDescription>
             Pick one of your completed transformations from this workspace.
@@ -102,9 +95,16 @@ export function TransformationPickerDialog({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="line-clamp-1 text-sm font-medium">{r.title}</p>
-                      <Badge variant="outline" className="shrink-0 text-[10px]">
-                        {OUTPUT_LABEL[r.outputKind]}
-                      </Badge>
+                      {(() => {
+                        const meta = OUTPUT_META[r.outputKind];
+                        const Icon = meta.icon;
+                        return (
+                          <Badge variant="outline" className="shrink-0 gap-1 text-[10px]">
+                            <Icon className="size-2.5" />
+                            {meta.label}
+                          </Badge>
+                        );
+                      })()}
                     </div>
                     <p className="text-muted-foreground mt-1 text-[10px] capitalize">
                       {r.sourceKind} · {new Date(r.updatedAt).toLocaleDateString()}

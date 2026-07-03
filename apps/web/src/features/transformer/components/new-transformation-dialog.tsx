@@ -1,13 +1,5 @@
 "use client";
 
-import {
-  FileText,
-  HelpCircle,
-  Image as ImageIcon,
-  Layers,
-  Network,
-  type LucideIcon,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,17 +27,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { uploadFileClientApi } from "../api/transformer-client-api";
 import { useCreateTransformation, useTransformationTemplates } from "../hooks/use-transformer";
+import { OUTPUT_META } from "../lib/output-meta";
 import { useWorkspaceCanvases } from "@/features/canvas";
 import { useWorkspaceNotes } from "@/features/notes";
-import type { CreateTransformationRequest, OutputKind, SourceKind } from "../types";
-
-const OUTPUT_ICON: Record<OutputKind, LucideIcon> = {
-  quiz: HelpCircle,
-  flashcards: Layers,
-  infographic: ImageIcon,
-  mindmap: Network,
-  markdown: FileText,
-};
+import type { CreateTransformationRequest, SourceKind } from "../types";
 
 export interface NewTransformationDialogProps {
   open: boolean;
@@ -182,7 +167,7 @@ export function NewTransformationDialog({
               className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5"
             >
               {orderedTemplates.map((t) => {
-                const Icon = OUTPUT_ICON[t.outputKind] ?? FileText;
+                const Icon = OUTPUT_META[t.outputKind].icon;
                 const selected = t.id === templateId;
                 const fieldId = `xfm-output-${t.id}`;
                 return (

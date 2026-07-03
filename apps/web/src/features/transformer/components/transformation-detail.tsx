@@ -11,24 +11,17 @@ import { Toggle } from "@/components/ui/toggle";
 import { usePollTransformation } from "../hooks/use-transformer";
 import { mermaidToMindElixir } from "../lib/mermaid-to-mindmap";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
+import { OUTPUT_META } from "../lib/output-meta";
 import { ShareTransformationDialog } from "./share-transformation-dialog";
 import type {
   FlashcardsOutput,
   InfographicOutput,
   MarkdownOutput,
   MindmapOutput,
-  OutputKind,
   QuizOutput,
   Transformation,
 } from "../types";
 
-const OUTPUT_LABEL: Record<OutputKind, string> = {
-  quiz: "Quiz",
-  flashcards: "Flashcards",
-  infographic: "Infographic",
-  mindmap: "Mind Map",
-  markdown: "Summary",
-};
 
 let mermaidInitialized = false;
 function ensureMermaidInitialized() {
@@ -73,7 +66,16 @@ export function TransformationDetail({
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <Badge variant="outline">{OUTPUT_LABEL[row.outputKind]}</Badge>
+            {(() => {
+              const meta = OUTPUT_META[row.outputKind];
+              const Icon = meta.icon;
+              return (
+                <Badge variant="outline" className="gap-1.5">
+                  <Icon className="size-3" />
+                  {meta.label}
+                </Badge>
+              );
+            })()}
             <Badge variant="outline" className="capitalize">
               {row.sourceKind}
             </Badge>

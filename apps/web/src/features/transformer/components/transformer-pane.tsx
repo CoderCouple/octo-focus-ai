@@ -6,16 +6,8 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProjectTransformations } from "../hooks/use-transformer";
+import { OUTPUT_META } from "../lib/output-meta";
 import { NewTransformationDialog } from "./new-transformation-dialog";
-import type { OutputKind } from "../types";
-
-const OUTPUT_LABEL: Record<OutputKind, string> = {
-  quiz: "Quiz",
-  flashcards: "Flashcards",
-  infographic: "Infographic",
-  mindmap: "Mind Map",
-  markdown: "Summary",
-};
 
 export interface TransformerPaneProps {
   projectId: string;
@@ -51,9 +43,16 @@ export function TransformerPane({ projectId, workspaceId }: TransformerPaneProps
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="line-clamp-1 text-sm font-medium">{r.title}</p>
-                    <Badge variant="outline" className="shrink-0 text-[10px]">
-                      {OUTPUT_LABEL[r.outputKind]}
-                    </Badge>
+                    {(() => {
+                      const meta = OUTPUT_META[r.outputKind];
+                      const Icon = meta.icon;
+                      return (
+                        <Badge variant="outline" className="shrink-0 gap-1 text-[10px]">
+                          <Icon className="size-2.5" />
+                          {meta.label}
+                        </Badge>
+                      );
+                    })()}
                   </div>
                   <div className="text-muted-foreground mt-2 flex items-center justify-between text-[10px]">
                     <span className="capitalize">{r.sourceKind}</span>
