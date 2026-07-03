@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useWorkspaceNotes } from "@/features/notes";
+import { track } from "@/lib/analytics/posthog";
 import { insertTransformationIntoNoteAction } from "../actions/insert-into-note";
 import type { Transformation } from "../types";
 
@@ -56,6 +57,11 @@ export function InsertIntoNoteDialog({
     }
     const note = notes.find((n) => n.id === pageId);
     setInsertedNote({ id: pageId, title: note?.title ?? "note" });
+    track("transformer.insert_to_note", {
+      transformationId: transformation.id,
+      outputKind: transformation.outputKind,
+      pageId,
+    });
     toast.success("Added to note");
   }
 

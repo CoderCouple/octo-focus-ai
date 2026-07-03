@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { track } from "@/lib/analytics/posthog";
 import {
   publishTransformationAction,
   unpublishTransformationAction,
@@ -49,6 +50,7 @@ export function ShareTransformationDialog({
       return;
     }
     onUpdate(r.data);
+    track("transformer.share", { transformationId: transformation.id, action: "publish" });
     toast.success("Published");
   }
 
@@ -61,6 +63,7 @@ export function ShareTransformationDialog({
       return;
     }
     onUpdate(r.data);
+    track("transformer.share", { transformationId: transformation.id, action: "unpublish" });
     toast.success("Unpublished");
   }
 

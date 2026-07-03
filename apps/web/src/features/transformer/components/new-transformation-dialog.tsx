@@ -25,6 +25,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics/posthog";
 import { uploadFileClientApi } from "../api/transformer-client-api";
 import { useCreateTransformation, useTransformationTemplates } from "../hooks/use-transformer";
 import { OUTPUT_META } from "../lib/output-meta";
@@ -137,6 +138,12 @@ export function NewTransformationDialog({
         ...(projectId ? { projectId } : {}),
         templateId,
         source,
+      });
+      track("transformer.create", {
+        transformationId: row.id,
+        outputKind: row.outputKind,
+        sourceKind: row.sourceKind,
+        hasProject: Boolean(projectId),
       });
       toast.success("Transformation started");
       onOpenChange(false);

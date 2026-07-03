@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { track } from "@/lib/analytics/posthog";
 import { streamComposerApi } from "../api/composers-client-api";
 import { composerKeys } from "../constants";
 import { useCompositionMessages, useProjectComposition } from "../hooks/use-composers";
@@ -62,6 +63,7 @@ export function ComposerPane({
     setPendingUserMessage(text);
     setStreamingBlocks([]);
     setIsStreaming(true);
+    track("composer.send", { compositionId: composition.id, chars: text.length });
     await streamComposerApi(composition.id, text, {
       onBlock: (block) => setStreamingBlocks((prev) => [...prev, block]),
       onDone: async () => {

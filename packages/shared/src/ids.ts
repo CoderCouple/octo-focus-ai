@@ -40,6 +40,7 @@ export const ID_PREFIXES = {
   compositionMessage: "cmm",
   transformationTemplate: "xtp",
   transformation: "xfm",
+  transformationEvent: "xev",
 } as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];
