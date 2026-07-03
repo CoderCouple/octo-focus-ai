@@ -11,6 +11,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { usePollTransformation } from "../hooks/use-transformer";
 import { mermaidToMindElixir } from "../lib/mermaid-to-mindmap";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
+import { FlashcardsDeck } from "@/features/notes/components/flashcards-block";
 import { OUTPUT_META } from "../lib/output-meta";
 import { ShareTransformationDialog } from "./share-transformation-dialog";
 import type {
@@ -248,21 +249,10 @@ function QuizPreview({ data }: { data: QuizOutput }) {
 }
 
 function FlashcardsPreview({ data }: { data: FlashcardsOutput }) {
-  if (!data.cards) return null;
+  if (!data.cards || data.cards.length === 0) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {data.cards.map((c, i) => (
-        <div key={i} className="border-border rounded-lg border p-3">
-          <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
-            Front
-          </p>
-          <p className="text-sm">{c.front}</p>
-          <p className="text-muted-foreground mt-2 text-[10px] font-medium tracking-wide uppercase">
-            Back
-          </p>
-          <p className="text-sm">{c.back}</p>
-        </div>
-      ))}
+    <div className="flex justify-center py-4">
+      <FlashcardsDeck cards={data.cards} />
     </div>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
 import { createReactBlockSpec } from "@blocknote/react";
-import { ChevronLeft, ChevronRight, Layers, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Layers } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { FlashcardArray, type IFlashcard } from "react-quizlet-flashcard";
 import { getTransformationClientApi } from "@/features/transformer/api/transformer-client-api";
 import type { FlashcardsOutput } from "@/features/transformer/types";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const PLACEHOLDER: FlashcardsOutput = {
   cards: [{ front: "Placeholder", back: "Replace via the Transformer." }],
@@ -57,8 +56,6 @@ export const FlashcardsBlock = createReactBlockSpec(flashcardsBlockConfig, {
     const snapshot = (block.props.snapshot as string) || "";
     const title = (block.props.title as string) || "";
     const [data, setData] = useState<FlashcardsOutput>(() => parseSnapshot(snapshot));
-    const [index, setIndex] = useState(0);
-    const [flipped, setFlipped] = useState(false);
 
     useEffect(() => {
       if (!transformationId) return;
@@ -83,77 +80,58 @@ export const FlashcardsBlock = createReactBlockSpec(flashcardsBlockConfig, {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [transformationId]);
 
-    const card = data.cards[Math.min(index, data.cards.length - 1)]!;
-    const total = data.cards.length;
-
-    function step(delta: number) {
-      const next = Math.max(0, Math.min(total - 1, index + delta));
-      setIndex(next);
-      setFlipped(false);
-    }
-
     return (
       <div className="bg-card group relative w-full max-w-full overflow-hidden rounded-xl border">
-        <header className="flex items-center justify-between gap-2 border-b px-3 py-2 text-sm font-medium">
+        <header className="flex items-center justify-between border-b px-3 py-2 text-sm font-medium">
           <div className="flex items-center gap-2">
             <Layers className="size-4" />
             <span>{title || "Flashcards"}</span>
             <span className="text-muted-foreground text-xs">
-              · card {index + 1}/{total}
+              · {data.cards.length} card{data.cards.length === 1 ? "" : "s"}
             </span>
           </div>
         </header>
-        <div className="flex flex-col items-center gap-3 p-6">
-          <button
-            type="button"
-            onClick={() => setFlipped((v) => !v)}
-            className={cn(
-              "border-border bg-background hover:border-foreground/40 flex min-h-32 w-full max-w-md items-center justify-center rounded-lg border p-6 text-center transition-colors",
-              flipped && "bg-foreground/5",
-            )}
-          >
-            <div className="space-y-2">
-              <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
-                {flipped ? "Back" : "Front"}
-              </p>
-              <p className="text-sm whitespace-pre-wrap">
-                {flipped ? card.back : card.front}
-              </p>
-            </div>
-          </button>
-          <div className="flex items-center gap-2">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7"
-              onClick={() => step(-1)}
-              disabled={index === 0}
-              aria-label="Previous card"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1 px-2 text-xs"
-              onClick={() => setFlipped((v) => !v)}
-            >
-              <RotateCcw className="size-3" />
-              Flip
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7"
-              onClick={() => step(1)}
-              disabled={index === total - 1}
-              aria-label="Next card"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
+        <div className="bg-background flex justify-center p-6">
+          <FlashcardsDeck cards={data.cards} />
         </div>
       </div>
     );
   },
 });
+
+/**
+ * Deck powered by `react-quizlet-flashcard`. Front/back accept
+ * ReactElement children — we wrap the text in a styled div for
+ * consistent typography.
+ */
+export function FlashcardsDeck({ cards }: { cards: FlashcardsOutput["cards"] }) {
+  const deck = useMemo<IFlashcard[]>(
+    () =>
+      cards.map((c) => ({
+        front: {
+          html: <CardFace side="Front" text={c.front} />,
+        },
+        back: {
+          html: <CardFace side="Back" text={c.back} />,
+        },
+      })),
+    [cards],
+  );
+
+  return (
+    <div className="w-full max-w-md">
+      <FlashcardArray deck={deck} />
+    </div>
+  );
+}
+
+function CardFace({ side, text }: { side: "Front" | "Back"; text: string }) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+      <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
+        {side}
+      </p>
+      <p className="text-sm whitespace-pre-wrap">{text}</p>
+    </div>
+  );
+}
