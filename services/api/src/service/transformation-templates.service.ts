@@ -120,9 +120,23 @@ The \`dsl\` field must be a valid AntV Infographic DSL string. This DSL is inden
 Rules:
 - First line is \`infographic <template-name>\` — no other prefix.
 - Indent with 2 spaces per level. Use \`-\` for list items.
-- **Keep it concise.** \`label\` ≤ 6 words. \`desc\` ≤ 120 chars, single sentence. \`title\` ≤ 8 words. Long copy overflows the layout.
-- **Keep it compact.** 4–8 top-level items is the sweet spot. If the source has more, group them under fewer labels rather than stacking many nodes.
-- **Prefer grid / horizontal templates when there are 5+ items** — \`list-grid-badge-card\`, \`list-grid-candy-card-lite\`, \`list-row-horizontal-icon-arrow\`. Avoid tall vertical templates (\`sequence-roadmap-vertical-simple\`, \`list-column-*\`) unless the source is genuinely ordered / stepwise AND has ≤ 5 items.
+- **HARD LENGTH CAPS** — the renderer does NOT wrap long text. Exceeding these bleeds text out of the node box:
+    - \`title\`  ≤ 6 words
+    - \`desc\`   ≤ 60 chars (one short clause; NOT a full sentence)
+    - \`label\`  ≤ 4 words
+    - Item \`desc\` under each \`- label\` also ≤ 60 chars.
+  If you need more detail, drop it — the infographic is a summary, not the article.
+- **Keep it compact.** 4–6 top-level items is the sweet spot. If the source has more, group / pick the most important 4–6. Never emit more than 6 top-level items.
+- **TEMPLATE WHITELIST — pick ONE of these ONLY. Do not use any other template name.**
+    1. \`list-grid-badge-card\`         (default; use for 4–6 items)
+    2. \`list-grid-candy-card-lite\`    (same, softer visual)
+    3. \`list-row-horizontal-icon-arrow\` (only for 3–5 items with ordered progression)
+    4. \`compare-swot\`                 (only if source is genuinely S/W/O/T)
+    5. \`compare-quadrant-quarter-simple-card\` (only if source is genuinely a quadrant analysis)
+    6. \`chart-bar-plain-text\`         (only if source has real numeric comparisons)
+    7. \`chart-line-plain-text\`        (only if source has a real time-series trend)
+
+  When in doubt, use \`list-grid-badge-card\`. NEVER use \`sequence-*\`, \`list-column-*\`, \`list-waterfall-*\`, \`list-zigzag-*\`, \`hierarchy-*\`, or \`relation-*\` — these have text-overflow problems in our render container.
 - \`data\` holds exactly ONE main-data field matching the template family:
     list-*        → \`lists\`
     sequence-*    → \`sequences\` (optionally \`order asc|desc\`)
