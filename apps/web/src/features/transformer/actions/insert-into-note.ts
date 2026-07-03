@@ -64,8 +64,8 @@ function buildBlock(t: Transformation): unknown {
     case "mindmap": {
       const out = t.output as MindmapOutput;
       return {
-        type: "mermaid",
-        props: { code: out.mermaid ?? "" },
+        type: "mindmap",
+        props: { code: out.mermaid ?? "", title: out.title ?? t.title },
       };
     }
     case "markdown": {

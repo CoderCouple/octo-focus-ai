@@ -2,12 +2,14 @@
 
 import { AlertCircle, ArrowUpRight, FileText, Loader2, Share2 } from "lucide-react";
 import mermaid from "mermaid";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { MindMap, MindMapControls } from "@/components/ui/mindmap";
 import { Toggle } from "@/components/ui/toggle";
 import { usePollTransformation } from "../hooks/use-transformer";
+import { mermaidToMindElixir } from "../lib/mermaid-to-mindmap";
 import { InsertIntoNoteDialog } from "./insert-into-note-dialog";
 import { ShareTransformationDialog } from "./share-transformation-dialog";
 import type {
@@ -279,11 +281,32 @@ function InfographicPreview({ data }: { data: InfographicOutput }) {
 }
 
 function MindmapPreview({ data }: { data: MindmapOutput }) {
+  const mermaidText = data.mermaid ?? "";
+  const parsed = useMemo(() => mermaidToMindElixir(mermaidText), [mermaidText]);
+
+  if (parsed) {
+    return (
+      <div>
+        {data.title ? <p className="mb-2 text-sm font-medium">{data.title}</p> : null}
+        <div className="relative h-[520px] overflow-hidden rounded-lg border">
+          <MindMap data={parsed} readonly monochrome fit>
+            <MindMapControls position="bottom-right" />
+          </MindMap>
+        </div>
+      </div>
+    );
+  }
+
+  // Fallback — parse failed, render static mermaid SVG.
+  return <MindmapMermaidFallback data={data} />;
+}
+
+function MindmapMermaidFallback({ data }: { data: MindmapOutput }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || !data.mermaid) return;
     ensureMermaidInitialized();
-    const id = `xfm-mindmap-${Math.random().toString(36).slice(2)}`;
+    const id = `xfm-mindmap-fb-${Math.random().toString(36).slice(2)}`;
     mermaid
       .render(id, data.mermaid)
       .then(({ svg }) => {

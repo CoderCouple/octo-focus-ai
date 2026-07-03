@@ -32,6 +32,7 @@ import { FlashcardsBlock } from "./flashcards-block";
 import { GenerativeUiBlock } from "./generative-ui-block";
 import { InfographicBlock } from "./infographic-block";
 import { MermaidBlock } from "./mermaid-block";
+import { MindMapBlock } from "./mindmap-block";
 import { QuizBlock } from "./quiz-block";
 import { TableOfContentsRail } from "./table-of-contents-rail";
 
@@ -61,6 +62,10 @@ const schema = BlockNoteSchema.create({
     quiz: QuizBlock(),
     flashcards: FlashcardsBlock(),
     infographic: InfographicBlock(),
+    // Interactive mind map (mindmapcn / mind-elixir). Stores mermaid
+    // text as the canonical source; renderer parses to a mind-elixir
+    // tree and falls back to raw mermaid on parse failure.
+    mindmap: MindMapBlock(),
   },
 });
 

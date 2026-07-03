@@ -68,13 +68,17 @@ Guidelines for the svg field:
     outputKind: "mindmap",
     systemPrompt: `You are a mind-map builder. Read the SOURCE and emit exactly one call to the emit_mindmap tool.
 
+Aim for RICH DETAIL — a good mind map surfaces every major idea and its supporting sub-points, not just top-level headings. Prefer more nodes over fewer.
+
 Guidelines for the mermaid field:
 - Start with the literal keyword \`mindmap\` on its own line.
 - Root node uses ((rounded)) shape and captures the source's main topic.
-- ≤3 depth levels below the root.
-- ≤30 total nodes.
-- Each line is a node title only — no markdown, no icons, no shape overrides beyond ((...)) on the root.
-- Indent with 2 spaces per level.`,
+- Depth: 4–5 levels below the root (root → area → concept → detail → example / metric).
+- Total nodes: aim for 40–80. Under 20 is too sparse; over 100 becomes noisy.
+- Every top-level branch should have at least 3 children, and interesting sub-branches should have their own children in turn.
+- Include specific facts: numbers, definitions, examples, comparisons, edge cases — anything the source actually says.
+- Each line is a node title only — no markdown, no icons, no shape overrides beyond ((...)) on the root. Keep titles concise (≤7 words).
+- Indent with 2 spaces per level. Consistent indentation matters — the client parses it as the tree structure.`,
   },
   {
     name: "Summary",
