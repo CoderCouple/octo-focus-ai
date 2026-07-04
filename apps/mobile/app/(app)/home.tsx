@@ -38,6 +38,19 @@ export default function HomeScreen() {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push("/(app)/meetings")}
+            className="border-border/60 bg-card mt-3 flex-row items-center justify-between rounded-2xl border p-5 active:opacity-70"
+          >
+            <View className="flex-1 pr-3">
+              <Text className="text-foreground text-base font-medium">Meetings</Text>
+              <Text className="text-muted-foreground mt-1 text-sm">
+                Record on device — transcript arrives automatically.
+              </Text>
+            </View>
+            <Text className="text-muted-foreground text-lg">›</Text>
+          </Pressable>
+
+          <Pressable
             onPress={() => router.push("/(app)/spike")}
             className="border-border/60 bg-card mt-3 flex-row items-center justify-between rounded-2xl border p-5 active:opacity-70"
           >

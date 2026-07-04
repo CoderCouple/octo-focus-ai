@@ -20,14 +20,29 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: process.env.IOS_BUNDLE_ID ?? "ai.octofocus.mobile",
     supportsTablet: true,
+    infoPlist: {
+      NSMicrophoneUsageDescription:
+        "OctoFocusAI records your meetings so we can transcribe them and turn talking points into structured notes. Recording only starts when you tap the mic — audio is sent to your transcription provider (Deepgram or ElevenLabs) and stored on your own workspace.",
+    },
   },
   android: {
     package: process.env.ANDROID_PACKAGE ?? "ai.octofocus.mobile",
+    permissions: ["android.permission.RECORD_AUDIO"],
     adaptiveIcon: {
       backgroundColor: "#000000",
     },
   },
-  plugins: ["expo-router", "expo-secure-store"],
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    [
+      "expo-audio",
+      {
+        microphonePermission:
+          "OctoFocusAI records your meetings so we can transcribe them into structured notes. Recording only starts when you tap the mic.",
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },
