@@ -55,6 +55,21 @@ export function identify(userId: string, traits?: Record<string, unknown>): void
   posthog.identify(userId, traits);
 }
 
+/**
+ * Register super properties (attached to every subsequent event).
+ * Use for stable dimensions like `workspace_id`, `role`, `is_desktop`.
+ */
+export function registerSuperProperties(props: Record<string, unknown>): void {
+  if (!isEnabled()) return;
+  posthog.register(props);
+}
+
+/** Stitch an anonymous distinct_id to a signed-up user. */
+export function alias(userId: string): void {
+  if (!isEnabled()) return;
+  posthog.alias(userId);
+}
+
 export function resetIdentity(): void {
   if (!isEnabled()) return;
   posthog.reset();

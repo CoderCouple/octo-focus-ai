@@ -1,9 +1,13 @@
+"use client";
+
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 
 const FAQS = [
   {
@@ -54,7 +58,17 @@ export function FAQSection() {
             .
           </p>
         </div>
-        <Accordion type="single" collapsible className="w-full">
+        <Accordion
+          type="single"
+          collapsible
+          className="w-full"
+          onValueChange={(value) => {
+            if (!value) return;
+            const idx = Number(value.replace("item-", ""));
+            const q = FAQS[idx]?.q;
+            if (q) track(EVENTS.LANDING_FAQ_EXPAND, { question_index: idx, question: q });
+          }}
+        >
           {FAQS.map((item, i) => (
             <AccordionItem key={item.q} value={`item-${i}`}>
               <AccordionTrigger className="text-left text-base font-medium">

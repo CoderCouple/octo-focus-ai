@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import {
   createProjectAction,
   deleteProjectAction,
@@ -29,7 +31,8 @@ export function useCreateProject(workspaceId: string) {
   return useMutation({
     mutationFn: async (body: ProjectCreate) =>
       unwrap(await createProjectAction(workspaceId, body)),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      track(EVENTS.PROJECTS_CREATE, { project_id: data.id });
       qc.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
     },
   });
@@ -50,7 +53,8 @@ export function useDeleteProject(workspaceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (projectId: string) => unwrap(await deleteProjectAction(projectId)),
-    onSuccess: () => {
+    onSuccess: (_data, projectId) => {
+      track(EVENTS.PROJECTS_DELETE, { project_id: projectId });
       qc.invalidateQueries({ queryKey: projectKeys.list(workspaceId) });
     },
   });

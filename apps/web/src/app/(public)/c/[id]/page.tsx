@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PublicViewTracker } from "@/components/analytics/public-view-tracker";
 import { IframeArtifact } from "@/features/components";
 import { getPublicComponentApi } from "@/features/components/api/saved-components-api";
 
@@ -32,6 +33,7 @@ export default async function PublicComponentPage({ params }: PageProps) {
 
   return (
     <div className="h-screen w-screen">
+      <PublicViewTracker kind="component" resourceId={id} />
       <IframeArtifact code={component.code} className="h-full w-full" />
     </div>
   );

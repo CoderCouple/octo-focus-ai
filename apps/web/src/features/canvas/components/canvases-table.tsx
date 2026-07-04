@@ -22,6 +22,8 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { CreateProjectDialog } from "@/features/projects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -129,6 +131,9 @@ export function CanvasesTable({
         cell: ({ row }) => (
           <Link
             href={`/canvas/${row.original.id}`}
+            onClick={() =>
+              track(EVENTS.CANVAS_OPEN, { canvas_id: row.original.id, from: "table" })
+            }
             className="font-bold hover:underline underline-offset-4"
           >
             {row.original.title}
@@ -197,7 +202,15 @@ export function CanvasesTable({
                   Rename
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/canvas/${row.original.id}`}>
+                  <Link
+                    href={`/canvas/${row.original.id}`}
+                    onClick={() =>
+                      track(EVENTS.CANVAS_OPEN, {
+                        canvas_id: row.original.id,
+                        from: "table_menu",
+                      })
+                    }
+                  >
                     Open
                   </Link>
                 </DropdownMenuItem>

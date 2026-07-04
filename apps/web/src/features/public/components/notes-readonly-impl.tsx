@@ -5,6 +5,9 @@ import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/shadcn";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/shadcn/style.css";
+import { useRef } from "react";
+import { ScrollDepthTracker } from "@/components/analytics/scroll-depth-tracker";
+import { EVENTS } from "@/lib/analytics/events";
 import { CodeBlock } from "@/features/notes/components/code-block";
 import { FigureBlock } from "@/features/notes/components/figure-block";
 import { GenerativeUiBlock } from "@/features/notes/components/generative-ui-block";
@@ -38,9 +41,11 @@ export function NotesReadOnlyImpl({ initialContent }: NotesReadOnlyImplProps) {
       : undefined;
 
   const editor = useCreateBlockNote({ schema, initialContent: initialBlocks });
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   return (
-    <div className="bg-background relative h-full overflow-auto">
+    <div ref={scrollRef} className="bg-background relative h-full overflow-auto">
+      <ScrollDepthTracker containerRef={scrollRef} event={EVENTS.PUBLIC_NOTE_SCROLL} />
       <TableOfContentsRail editor={editor as never} />
       <BlockNoteView editor={editor} editable={false} slashMenu={false} sideMenu={false} />
     </div>

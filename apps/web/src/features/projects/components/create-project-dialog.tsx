@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { useCreateProject } from "../hooks/use-projects";
 
 interface CreateProjectDialogProps {
@@ -77,12 +79,22 @@ export function CreateProjectDialog({
               if (mode === "notes") {
                 const r = await listProjectNotesAction(project.id);
                 if (r.success && r.data[0]) {
+                  track(EVENTS.NOTES_CREATE, {
+                    note_id: r.data[0].id,
+                    project_id: project.id,
+                    from: "table",
+                  });
                   router.push(`/note/${r.data[0].id}`);
                   return;
                 }
               } else {
                 const r = await listProjectCanvasesAction(project.id);
                 if (r.success && r.data[0]) {
+                  track(EVENTS.CANVAS_CREATE, {
+                    canvas_id: r.data[0].id,
+                    project_id: project.id,
+                    from: "table",
+                  });
                   router.push(`/canvas/${r.data[0].id}`);
                   return;
                 }

@@ -1,3 +1,4 @@
+import { PublicViewTracker } from "@/components/analytics/public-view-tracker";
 import { fetchByShareToken, PublicResourceRenderer } from "@/features/public";
 import { SharePasswordGate } from "./_components/share-password-gate";
 
@@ -39,5 +40,14 @@ export default async function SharePage({
             page: null,
             canvas: null,
           };
-  return <PublicResourceRenderer resource={wrapped} />;
+  return (
+    <>
+      <PublicViewTracker
+        kind="share"
+        resourceId={token}
+        extra={{ resource_kind: wrapped.kind }}
+      />
+      <PublicResourceRenderer resource={wrapped} />
+    </>
+  );
 }

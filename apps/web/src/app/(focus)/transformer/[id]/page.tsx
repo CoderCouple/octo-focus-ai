@@ -1,6 +1,7 @@
 import { ArrowLeft, Focus, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FocusDwellTracker } from "@/components/analytics/focus-dwell-tracker";
 import { getTransformationApi } from "@/features/transformer/api/transformer-api";
 import { TransformationDetail } from "@/features/transformer/components/transformation-detail";
 
@@ -20,6 +21,7 @@ export default async function FocusTransformationPage({ params }: PageProps) {
 
   return (
     <div className="flex h-full flex-col">
+      <FocusDwellTracker resource="transformer" resourceId={row.id} />
       <header className="bg-card flex h-12 shrink-0 items-center gap-3 border-b px-4">
         <div className="-ml-1 flex shrink-0 items-center gap-1">
           <Link

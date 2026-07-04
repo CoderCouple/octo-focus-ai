@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FocusDwellTracker } from "@/components/analytics/focus-dwell-tracker";
 import { FloatingAiLauncher } from "@/features/ai-chat";
 import { getNoteApi } from "@/features/notes/api/notes-api";
 import { NotesPane } from "@/features/notes";
@@ -25,6 +26,7 @@ export default async function FocusNotePage({ params }: PageProps) {
 
   return (
     <div className="h-full">
+      <FocusDwellTracker resource="note" resourceId={page.id} />
       <NotesPane
         pageId={page.id}
         initialContent={page.document}
