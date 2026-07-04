@@ -47,3 +47,10 @@ export const sharePermission = pgEnum("share_permission", [
 export const shareStatus = pgEnum("share_status", ["active", "pending", "revoked", "expired"]);
 
 export const canvasAssetFormat = pgEnum("canvas_asset_format", ["svg", "png"]);
+
+export const transcriptionStatus = pgEnum("transcription_status", [
+  "idle",
+  "pending",
+  "done",
+  "failed",
+]);

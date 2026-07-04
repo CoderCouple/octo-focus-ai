@@ -92,6 +92,13 @@
       "when": 1783027362954,
       "tag": "0012_famous_living_tribunal",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1783127704597,
+      "tag": "0013_unusual_gladiator",
+      "breakpoints": true
     }
   ]
 }

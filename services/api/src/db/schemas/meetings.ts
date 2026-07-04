@@ -9,7 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { generateId } from "@octofocus/shared";
-import { visibilityKind } from "./enums";
+import { transcriptionStatus, visibilityKind } from "./enums";
 import { projects } from "./projects";
 import { users } from "./users";
 import { workspaces } from "./workspaces";
@@ -65,6 +65,21 @@ export const meetings = pgTable(
     audioDurationSec: integer("audio_duration_sec"),
     audioSizeBytes: integer("audio_size_bytes"),
     audioUploadedAt: timestamp("audio_uploaded_at", { withTimezone: true }),
+
+    /**
+     * Async transcription pipeline (see TranscriptionService).
+     * `transcript` above holds the resolved text once status == 'done'.
+     * Provider column records which service produced it, so a workspace
+     * can switch providers over time without losing history.
+     */
+    transcriptionStatus: transcriptionStatus("transcription_status")
+      .default("idle")
+      .notNull(),
+    transcriptionProvider: text("transcription_provider"),
+    transcriptionError: text("transcription_error"),
+    transcriptionFinishedAt: timestamp("transcription_finished_at", {
+      withTimezone: true,
+    }),
 
     publicSlug: text("public_slug").unique(),
     visibility: visibilityKind("visibility").default("private").notNull(),

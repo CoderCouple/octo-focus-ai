@@ -1,4 +1,4 @@
-import type { Meeting } from "../../../model/meeting.model";
+import type { Meeting, TranscriptionStatus } from "../../../model/meeting.model";
 import type { Visibility } from "../../../model/project.model";
 
 export interface MeetingDto {
@@ -14,6 +14,10 @@ export interface MeetingDto {
   audioDurationSec: number | null;
   audioSizeBytes: number | null;
   audioUploadedAt: string | null;
+  transcriptionStatus: TranscriptionStatus;
+  transcriptionProvider: string | null;
+  transcriptionError: string | null;
+  transcriptionFinishedAt: string | null;
   publicSlug: string | null;
   visibility: Visibility;
   publishedAt: string | null;
@@ -54,6 +58,12 @@ export function meetingToDto(m: Meeting): MeetingDto {
     audioDurationSec: m.audioDurationSec,
     audioSizeBytes: m.audioSizeBytes,
     audioUploadedAt: m.audioUploadedAt ? m.audioUploadedAt.toISOString() : null,
+    transcriptionStatus: m.transcriptionStatus,
+    transcriptionProvider: m.transcriptionProvider,
+    transcriptionError: m.transcriptionError,
+    transcriptionFinishedAt: m.transcriptionFinishedAt
+      ? m.transcriptionFinishedAt.toISOString()
+      : null,
     publicSlug: m.publicSlug,
     visibility: m.visibility,
     publishedAt: m.publishedAt ? m.publishedAt.toISOString() : null,

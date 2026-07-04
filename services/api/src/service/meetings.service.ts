@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import type {
   MeetingCreate,
   MeetingUpdate,
@@ -12,16 +12,24 @@ import {
 } from "../db/repository/meetings.repository";
 import { ProjectsRepository } from "../db/repository/projects.repository";
 import { toMeeting, type Meeting } from "../model/meeting.model";
+import { TranscriptionService } from "./transcription/transcription.service";
+import {
+  TranscriptionConfigError,
+  TranscriptionRequestError,
+} from "./transcription/transcription.types";
 import { WorkspacesService } from "./workspaces.service";
 
 @Injectable()
 export class MeetingsService {
+  private readonly logger = new Logger(MeetingsService.name);
+
   constructor(
     private readonly meetingsRepo: MeetingsRepository,
     private readonly projectsRepo: ProjectsRepository,
     private readonly workspacesService: WorkspacesService,
     private readonly changeEvents: ChangeEventsService,
     private readonly llm: LlmService,
+    private readonly transcription: TranscriptionService,
   ) {}
 
   async listForWorkspace(
@@ -164,7 +172,72 @@ export class MeetingsService {
       sizeBytes: audio.content.byteLength,
     });
     if (!updated) throw NotFound("Meeting not found.");
+
+    // Fire-and-forget async transcription. Errors surface as a `failed`
+    // status on the meeting row — never crash the audio upload.
+    void this.runTranscription(meetingId, {
+      content: audio.content,
+      contentType: audio.contentType,
+      ...(audio.durationSec !== undefined ? { durationSec: audio.durationSec } : {}),
+    }).catch((err) => {
+      this.logger.error(
+        { err },
+        `Unhandled transcription failure for meeting ${meetingId}.`,
+      );
+    });
+
     return toMeeting(updated);
+  }
+
+  /**
+   * Async transcription pipeline. Not exposed on the controller — kicked
+   * off internally by `storeAudio`. Provider selection lives in
+   * `TranscriptionService.resolveProviderName()` (env-driven).
+   */
+  private async runTranscription(
+    meetingId: string,
+    audio: { content: Buffer; contentType: string; durationSec?: number },
+  ): Promise<void> {
+    let providerName: string = "unknown";
+    try {
+      providerName = this.transcription.resolveProviderName();
+    } catch (err) {
+      if (err instanceof TranscriptionConfigError) {
+        this.logger.warn(
+          `Transcription skipped for ${meetingId}: ${err.message}`,
+        );
+        await this.meetingsRepo.markTranscriptionFailed(meetingId, {
+          provider: providerName,
+          message: err.message,
+        });
+        return;
+      }
+      throw err;
+    }
+
+    await this.meetingsRepo.markTranscriptionPending(meetingId);
+
+    try {
+      const { provider, result } = await this.transcription.transcribe(audio);
+      await this.meetingsRepo.markTranscriptionDone(meetingId, {
+        transcript: result.text,
+        provider,
+      });
+    } catch (err) {
+      const message =
+        err instanceof TranscriptionRequestError || err instanceof TranscriptionConfigError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Unknown transcription error.";
+      this.logger.warn(
+        `Transcription failed for ${meetingId} via ${providerName}: ${message}`,
+      );
+      await this.meetingsRepo.markTranscriptionFailed(meetingId, {
+        provider: providerName,
+        message,
+      });
+    }
   }
 
   async streamAudio(
