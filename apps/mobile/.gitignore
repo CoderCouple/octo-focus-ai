@@ -21,3 +21,6 @@ ios/
 .env
 .env.local
 .env.*.local
+
+# Store submit secrets
+google-play-service-account.json

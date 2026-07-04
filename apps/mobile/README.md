@@ -49,6 +49,12 @@ envelope shape, same Supabase auth — no duplicated types.
 - **Styling:** NativeWind v4 with a monochrome token set that mirrors
   the web design system.
 
+## Shipping to devices / stores
+
+See [`DEPLOY.md`](./DEPLOY.md) for the EAS build + submit + OTA workflow.
+tl;dr: three profiles — `development` (local dev-client),
+`preview` (share link to testers), `production` (App Store + Play Store).
+
 ## Why not a shared UI package?
 
 We keep types + data + envelope contracts shared, and let each surface
