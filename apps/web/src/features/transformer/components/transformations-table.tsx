@@ -1,19 +1,11 @@
 "use client";
 
-import { IconDotsVertical } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -22,7 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { BarChart3, Wand2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowUpRight, BarChart3, Trash2, Wand2 } from "lucide-react";
 import { NewTransformationDialog } from "./new-transformation-dialog";
 import { TransformationAnalyticsSheet } from "./transformation-analytics-sheet";
 import { useDeleteTransformation, useWorkspaceTransformations } from "../hooks/use-transformer";
@@ -98,7 +91,7 @@ export function TransformationsTable({
                 <TableHead className="w-32">Source</TableHead>
                 <TableHead className="w-28">Status</TableHead>
                 <TableHead className="w-24">Updated</TableHead>
-                <TableHead className="w-12" />
+                <TableHead className="w-28 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -136,34 +129,51 @@ export function TransformationsTable({
                     {formatUpdated(row.updatedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground size-7"
-                        >
-                          <IconDotsVertical className="size-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/transformer/${row.id}`}>Open</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setAnalyticsTarget(row)}>
-                          <BarChart3 className="size-3.5" />
-                          Analytics
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onSelect={() => setDeleteTarget(row)}
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <div className="flex items-center justify-end gap-0.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-foreground size-7"
+                          >
+                            <Link href={`/transformer/${row.id}`} aria-label="Open">
+                              <ArrowUpRight className="size-3.5" />
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Open</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-foreground size-7"
+                            onClick={() => setAnalyticsTarget(row)}
+                            aria-label="Analytics"
+                          >
+                            <BarChart3 className="size-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Analytics</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-destructive size-7"
+                            onClick={() => setDeleteTarget(row)}
+                            aria-label="Delete"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete</TooltipContent>
+                      </Tooltip>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
