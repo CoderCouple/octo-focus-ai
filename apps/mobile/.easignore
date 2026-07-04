@@ -1,0 +1,21 @@
+# Files EAS should NOT upload as part of a build context.
+# EAS honours .gitignore by default; this file adds anything specific
+# to the cloud-build environment (secrets, native project sources that
+# EAS regenerates from app.config, etc.).
+
+# Never ship real env or service-account keys in a build tarball.
+.env
+.env.local
+.env.*.local
+google-play-service-account.json
+
+# EAS regenerates ios/ and android/ from app.config on every build.
+# Keeping them out of the tarball avoids stale, un-versioned native
+# state from a local prebuild leaking into a cloud build.
+ios/
+android/
+
+# Local caches
+.expo/
+.metro-cache/
+node_modules/
