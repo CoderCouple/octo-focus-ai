@@ -14,10 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ArrowUpRight, BarChart3, Trash2, Wand2 } from "lucide-react";
+import { ArrowUpRight, BarChart3, LayoutGrid, Rows3, Trash2, Wand2 } from "lucide-react";
 import { NewTransformationDialog } from "./new-transformation-dialog";
 import { TransformationAnalyticsSheet } from "./transformation-analytics-sheet";
+import { TransformationsGrid } from "./transformations-grid";
 import { useDeleteTransformation, useWorkspaceTransformations } from "../hooks/use-transformer";
 import { OUTPUT_META } from "../lib/output-meta";
 import type { Transformation, TransformationStatus } from "../types";
@@ -45,6 +47,7 @@ export function TransformationsTable({
   const [deleteTarget, setDeleteTarget] = useState<Transformation | null>(null);
   const [analyticsTarget, setAnalyticsTarget] = useState<Transformation | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [view, setView] = useState<"table" | "cards">("table");
 
   if (rows.length === 0) {
     return (
@@ -77,21 +80,44 @@ export function TransformationsTable({
         <p className="text-muted-foreground text-sm">
           {rows.length} transformation{rows.length === 1 ? "" : "s"}
         </p>
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
-          New transformation
-        </Button>
+        <div className="flex items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={view}
+            onValueChange={(v) => v && setView(v as "table" | "cards")}
+            variant="outline"
+            size="sm"
+          >
+            <ToggleGroupItem value="table" aria-label="Table view">
+              <Rows3 className="size-3.5" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="cards" aria-label="Card view">
+              <LayoutGrid className="size-3.5" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <Button size="sm" onClick={() => setDialogOpen(true)}>
+            New transformation
+          </Button>
+        </div>
       </div>
-      <div className="px-4 lg:px-6">
+      {view === "cards" ? (
+        <TransformationsGrid
+          rows={rows}
+          onOpenAnalytics={setAnalyticsTarget}
+          onDelete={setDeleteTarget}
+        />
+      ) : (
+        <div className="px-4 lg:px-6">
         <div className="overflow-hidden rounded-lg border">
           <Table>
             <TableHeader className="bg-foreground/5 sticky top-0 z-10">
               <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead className="w-32">Output</TableHead>
-                <TableHead className="w-32">Source</TableHead>
+                <TableHead className="min-w-[240px]">Title</TableHead>
+                <TableHead className="w-40">Output</TableHead>
+                <TableHead className="w-24">Source</TableHead>
                 <TableHead className="w-28">Status</TableHead>
                 <TableHead className="w-24">Updated</TableHead>
-                <TableHead className="w-28 text-right">Actions</TableHead>
+                <TableHead className="w-32 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -181,6 +207,7 @@ export function TransformationsTable({
           </Table>
         </div>
       </div>
+      )}
       <NewTransformationDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
