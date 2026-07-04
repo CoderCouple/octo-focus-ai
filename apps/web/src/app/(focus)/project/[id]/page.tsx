@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FocusDwellTracker } from "@/components/analytics/focus-dwell-tracker";
 import { extractDsl } from "@/features/canvas";
 import { listProjectCanvasesApi } from "@/features/canvas/api/canvases-api";
 import { listProjectNotesApi } from "@/features/notes/api/notes-api";
@@ -40,6 +41,8 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   const initialDsl = canvas ? extractDsl(canvas.diagramSchema) : "";
 
   return (
+    <>
+    <FocusDwellTracker resource="project" resourceId={project.id} />
     <ProjectSplitView
       project={project}
       page={page}
@@ -49,5 +52,6 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
       initialMode={mode}
       initialPanePref={panePref.pane}
     />
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PublicViewTracker } from "@/components/analytics/public-view-tracker";
 import { fetchPublicBySlug, PublicResourceRenderer } from "@/features/public";
 
 export const revalidate = 60;
@@ -11,7 +12,17 @@ export default async function PublicResourcePage({
   const { workspaceSlug, slug } = await params;
   const resource = await fetchPublicBySlug(workspaceSlug, slug);
   if (!resource) notFound();
-  return <PublicResourceRenderer resource={resource} />;
+  const kind = resource.kind === "canvas" ? "canvas" : "note";
+  return (
+    <>
+      <PublicViewTracker
+        kind={kind}
+        resourceId={slug}
+        extra={{ workspace_slug: workspaceSlug, resource_kind: resource.kind }}
+      />
+      <PublicResourceRenderer resource={resource} />
+    </>
+  );
 }
 
 export async function generateMetadata({

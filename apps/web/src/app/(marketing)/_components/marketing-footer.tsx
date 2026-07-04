@@ -1,5 +1,14 @@
 import { Focus } from "lucide-react";
 import Link from "next/link";
+import { TrackedLink } from "@/components/analytics/tracked-link";
+import { EVENTS } from "@/lib/analytics/events";
+
+const FOOTER_LINKS = [
+  { href: "#features", label: "Features" },
+  { href: "/login", label: "Sign in" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
 
 export function MarketingFooter() {
   return (
@@ -12,18 +21,17 @@ export function MarketingFooter() {
           <span className="text-sm font-semibold tracking-tight">OctoFocusAI</span>
         </Link>
         <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
-          <a href="#features" className="hover:text-foreground transition-colors">
-            Features
-          </a>
-          <Link href="/login" className="hover:text-foreground transition-colors">
-            Sign in
-          </Link>
-          <Link href="/privacy" className="hover:text-foreground transition-colors">
-            Privacy
-          </Link>
-          <Link href="/terms" className="hover:text-foreground transition-colors">
-            Terms
-          </Link>
+          {FOOTER_LINKS.map((link) => (
+            <TrackedLink
+              key={link.href}
+              href={link.href}
+              event={EVENTS.MARKETING_FOOTER_LINK_CLICK}
+              eventProps={{ href: link.href, label: link.label }}
+              className="hover:text-foreground transition-colors"
+            >
+              {link.label}
+            </TrackedLink>
+          ))}
           <span>© 2026 OctoFocusAI</span>
         </div>
       </div>

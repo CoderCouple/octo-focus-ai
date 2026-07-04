@@ -3,6 +3,8 @@
 import { Check, Copy, KeyRound, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { Input } from "@/components/ui/input";
@@ -48,6 +50,7 @@ export function TokensPanel() {
     try {
       const res = await createTokenAction(name);
       if (res.success && res.data) {
+        track(EVENTS.SETTINGS_TOKEN_CREATE, { label_chars: name.length });
         setJustCreated(res.data);
         setDraftName("Desktop");
         await refresh();
@@ -74,6 +77,7 @@ export function TokensPanel() {
   async function handleRevoke(id: string) {
     const res = await revokeTokenAction(id);
     if (res.success) {
+      track(EVENTS.SETTINGS_TOKEN_REVOKE, { token_id: id });
       toast.success("Token revoked.");
       await refresh();
     } else if (res.message) {

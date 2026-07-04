@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import {
   deleteNoteAction,
   listWorkspaceNotesAction,
@@ -28,7 +30,8 @@ export function useRenameNote(workspaceId: string) {
   return useMutation({
     mutationFn: async ({ pageId, title }: { pageId: string; title: string }) =>
       unwrap(await renameNoteAction(pageId, title)),
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
+      track(EVENTS.NOTES_RENAME, { note_id: vars.pageId, chars: vars.title.length });
       qc.invalidateQueries({ queryKey: noteKeys.workspaceList(workspaceId) });
     },
   });
@@ -38,7 +41,8 @@ export function useDeleteNote(workspaceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (pageId: string) => unwrap(await deleteNoteAction(pageId)),
-    onSuccess: () => {
+    onSuccess: (_data, pageId) => {
+      track(EVENTS.NOTES_DELETE, { note_id: pageId });
       qc.invalidateQueries({ queryKey: noteKeys.workspaceList(workspaceId) });
     },
   });

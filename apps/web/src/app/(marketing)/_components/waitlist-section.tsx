@@ -4,6 +4,8 @@ import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -23,6 +25,7 @@ export function WaitlistSection() {
     }
     setStatus("submitting");
     setError(null);
+    track(EVENTS.LANDING_WAITLIST_SUBMIT, { has_email: true });
     try {
       const res = await fetch("/api/waitlist", {
         method: "POST",

@@ -14,6 +14,8 @@
 
 import { Check, Copy, Globe, Link2, Loader2, Lock, RefreshCcw, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -405,6 +407,19 @@ function PublishTab(props: SharePopoverProps) {
       const result = await publishResourceApi(props.resourceKind, props.resourceId, next);
       setPublished(result);
       setVisibility(next);
+      const eventName =
+        next === "private"
+          ? props.resourceKind === "canvas"
+            ? EVENTS.CANVAS_UNPUBLISH
+            : EVENTS.NOTES_UNPUBLISH
+          : props.resourceKind === "canvas"
+            ? EVENTS.CANVAS_PUBLISH
+            : EVENTS.NOTES_PUBLISH;
+      track(eventName, {
+        resource_kind: props.resourceKind,
+        resource_id: props.resourceId,
+        visibility: next,
+      });
     } finally {
       setBusy(false);
     }
@@ -415,6 +430,14 @@ function PublishTab(props: SharePopoverProps) {
     if (!published) return;
     const full = `${window.location.origin}${published.publicUrl}`;
     await navigator.clipboard.writeText(full);
+    const copyEvent =
+      props.resourceKind === "canvas"
+        ? EVENTS.CANVAS_SHARE_LINK_COPY
+        : EVENTS.NOTES_SHARE_LINK_COPY;
+    track(copyEvent, {
+      resource_kind: props.resourceKind,
+      resource_id: props.resourceId,
+    });
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

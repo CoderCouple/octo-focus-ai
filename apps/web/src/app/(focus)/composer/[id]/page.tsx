@@ -1,6 +1,7 @@
 import { ArrowLeft, Focus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FocusDwellTracker } from "@/components/analytics/focus-dwell-tracker";
 import { ComposerPane } from "@/features/composer";
 import {
   getCompositionApi,
@@ -32,6 +33,7 @@ export default async function FocusComposerPage({ params }: PageProps) {
 
   return (
     <div className="flex h-full flex-col">
+      <FocusDwellTracker resource="composer" resourceId={composition.id} />
       <header className="bg-card flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
         <div className="flex items-center gap-3">
           <div className="-ml-1 flex shrink-0 items-center gap-1">

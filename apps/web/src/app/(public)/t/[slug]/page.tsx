@@ -1,6 +1,7 @@
 import { Focus, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PublicViewTracker } from "@/components/analytics/public-view-tracker";
 import { getPublicTransformationApi } from "@/features/transformer/api/transformer-api";
 import { TransformationDetail } from "@/features/transformer/components/transformation-detail";
 
@@ -28,6 +29,11 @@ export default async function PublicTransformationPage({ params }: PageProps) {
 
   return (
     <div className="flex h-full min-h-screen flex-col">
+      <PublicViewTracker
+        kind="transformer"
+        resourceId={slug}
+        extra={{ output_kind: row.outputKind, title_chars: row.title.length }}
+      />
       <header className="bg-card flex h-12 shrink-0 items-center gap-3 border-b px-4">
         <Link
           href="/"

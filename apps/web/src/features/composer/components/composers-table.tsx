@@ -22,6 +22,8 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,6 +100,12 @@ export function ComposersTable({
         cell: ({ row }) => (
           <Link
             href={`/composer/${row.original.id}`}
+            onClick={() =>
+              track(EVENTS.COMPOSER_OPEN, {
+                composition_id: row.original.id,
+                from: "table",
+              })
+            }
             className="font-bold hover:underline underline-offset-4"
           >
             {row.original.projectName}
@@ -137,7 +145,17 @@ export function ComposersTable({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-36">
                 <DropdownMenuItem asChild>
-                  <Link href={`/composer/${row.original.id}`}>Open</Link>
+                  <Link
+                    href={`/composer/${row.original.id}`}
+                    onClick={() =>
+                      track(EVENTS.COMPOSER_OPEN, {
+                        composition_id: row.original.id,
+                        from: "table_menu",
+                      })
+                    }
+                  >
+                    Open
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href={`/project/${row.original.projectId}?mode=notes%7Ccomposer%7Cboth`}>

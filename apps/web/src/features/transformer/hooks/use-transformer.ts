@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import {
   createTransformationAction,
   deleteTransformationAction,
@@ -73,7 +75,8 @@ export function useDeleteTransformation(workspaceId: string) {
       const r = await deleteTransformationAction(id);
       if (!r.success) throw new Error(r.message);
     },
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      track(EVENTS.TRANSFORMER_DELETE, { transformation_id: id });
       qc.invalidateQueries({ queryKey: transformerKeys.workspaceList(workspaceId) });
     },
   });

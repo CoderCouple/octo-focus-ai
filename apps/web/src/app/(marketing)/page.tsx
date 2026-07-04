@@ -11,8 +11,9 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import { TrackedLink } from "@/components/analytics/tracked-link";
 import { Button } from "@/components/ui/button";
+import { EVENTS } from "@/lib/analytics/events";
 import { AuthBackdrop } from "@/features/auth";
 import { CombinationsSection } from "./_components/combinations-section";
 import { FAQSection } from "./_components/faq-section";
@@ -34,8 +35,10 @@ export default function LandingPage() {
       <section className="relative flex min-h-svh flex-col items-center overflow-hidden px-4 pt-24 pb-12 text-center md:px-10 md:pt-28 md:pb-16">
         <AuthBackdrop showOrb={false} />
         <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center gap-6 md:gap-8">
-          <Link
+          <TrackedLink
             href="/signup"
+            event={EVENTS.LANDING_CTA_CLICK}
+            eventProps={{ location: "hero_pill", href: "/signup", label: "beta_access" }}
             className="border-border/60 bg-card/40 text-muted-foreground hover:text-foreground hover:border-border inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs backdrop-blur transition-colors"
           >
             <span className="relative flex h-1.5 w-1.5">
@@ -44,7 +47,7 @@ export default function LandingPage() {
             </span>
             Now in private beta — request access
             <ArrowRight className="size-3" />
-          </Link>
+          </TrackedLink>
           <h1 className="text-foreground text-3xl leading-[1.1] font-medium tracking-tight sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl">
             <span className="block whitespace-nowrap">The AI workspace for</span>
             <span className="mt-2 inline-flex items-center justify-center gap-x-2 whitespace-nowrap sm:gap-x-2.5 md:gap-x-3 lg:gap-x-4">
@@ -69,13 +72,23 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col items-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="gap-2">
-              <Link href="/signup">
+              <TrackedLink
+                href="/signup"
+                event={EVENTS.LANDING_CTA_CLICK}
+                eventProps={{ location: "hero", href: "/signup", label: "Get started" }}
+              >
                 Get started
                 <ArrowRight className="size-4" />
-              </Link>
+              </TrackedLink>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <a href="#use-cases">See use cases</a>
+              <TrackedLink
+                href="#use-cases"
+                event={EVENTS.LANDING_CTA_CLICK}
+                eventProps={{ location: "hero", href: "#use-cases", label: "See use cases" }}
+              >
+                See use cases
+              </TrackedLink>
             </Button>
           </div>
 
@@ -195,10 +208,14 @@ export default function LandingPage() {
             login.
           </p>
           <Button asChild size="lg" className="gap-2">
-            <Link href="/signup">
+            <TrackedLink
+              href="/signup"
+              event={EVENTS.LANDING_CTA_CLICK}
+              eventProps={{ location: "final", href: "/signup", label: "Get started" }}
+            >
               Get started
               <ArrowRight className="size-4" />
-            </Link>
+            </TrackedLink>
           </Button>
         </div>
       </section>

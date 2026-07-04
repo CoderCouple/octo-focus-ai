@@ -5,6 +5,8 @@ import { Layers } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { FlashcardArray, type IFlashcard } from "react-quizlet-flashcard";
 import "react-quizlet-flashcard/dist/index.css";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { getTransformationClientApi } from "@/features/transformer/api/transformer-client-api";
 import type { FlashcardsOutput } from "@/features/transformer/types";
 
@@ -106,6 +108,14 @@ export const FlashcardsBlock = createReactBlockSpec(flashcardsBlockConfig, {
  * consistent typography.
  */
 export function FlashcardsDeck({ cards }: { cards: FlashcardsOutput["cards"] }) {
+  useEffect(() => {
+    // Fire once per mount — treated as "user encountered a flashcards deck".
+    track(EVENTS.PUBLIC_TRANSFORMER_START, {
+      output_kind: "flashcards",
+      deck_size: cards.length,
+    });
+  }, [cards.length]);
+
   const deck = useMemo<IFlashcard[]>(
     () =>
       cards.map((c) => ({

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FocusDwellTracker } from "@/components/analytics/focus-dwell-tracker";
 import { FloatingAiLauncher } from "@/features/ai-chat";
 import {
   CanvasPane,
@@ -33,6 +34,7 @@ export default async function FocusCanvasPage({ params }: PageProps) {
 
   return (
     <div className="h-full">
+      <FocusDwellTracker resource="canvas" resourceId={canvas.id} />
       <CanvasPane
         canvasId={canvas.id}
         initialDocument={canvas.document}

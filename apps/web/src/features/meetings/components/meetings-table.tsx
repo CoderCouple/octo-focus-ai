@@ -24,6 +24,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { OwnerCell } from "@/components/owner-cell";
 import { ReviewersCell } from "@/components/reviewers-cell";
 import { VisibilityBadge } from "@/components/visibility-badge";
@@ -116,6 +118,12 @@ export function MeetingsTable({
         cell: ({ row }) => (
           <Link
             href={`/workspace/meetings/${row.original.id}`}
+            onClick={() =>
+              track(EVENTS.MEETINGS_OPEN, {
+                meeting_id: row.original.id,
+                from: "table",
+              })
+            }
             className="font-bold hover:underline underline-offset-4"
           >
             {row.original.title}
@@ -183,7 +191,17 @@ export function MeetingsTable({
                   Rename
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/workspace/meetings/${row.original.id}`}>Open</Link>
+                  <Link
+                    href={`/workspace/meetings/${row.original.id}`}
+                    onClick={() =>
+                      track(EVENTS.MEETINGS_OPEN, {
+                        meeting_id: row.original.id,
+                        from: "table_menu",
+                      })
+                    }
+                  >
+                    Open
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

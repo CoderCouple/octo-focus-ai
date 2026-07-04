@@ -1,7 +1,9 @@
 import { Focus } from "lucide-react";
 import Link from "next/link";
+import { TrackedLink } from "@/components/analytics/tracked-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { EVENTS } from "@/lib/analytics/events";
 
 const NAV_LINKS = [
   { href: "#use-cases", label: "Use cases" },
@@ -22,23 +24,37 @@ export function MarketingNav() {
 
         <div className="text-muted-foreground hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => (
-            <a
+            <TrackedLink
               key={link.href}
               href={link.href}
+              event={EVENTS.LANDING_CTA_CLICK}
+              eventProps={{ location: "nav", href: link.href, label: link.label }}
               className="hover:text-foreground rounded-md px-2.5 py-1.5 text-sm transition-colors"
             >
               {link.label}
-            </a>
+            </TrackedLink>
           ))}
         </div>
 
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link href="/login">Sign in</Link>
+            <TrackedLink
+              href="/login"
+              event={EVENTS.LANDING_CTA_CLICK}
+              eventProps={{ location: "nav", href: "/login", label: "Sign in" }}
+            >
+              Sign in
+            </TrackedLink>
           </Button>
           <Button asChild size="sm">
-            <Link href="/signup">Get started</Link>
+            <TrackedLink
+              href="/signup"
+              event={EVENTS.LANDING_CTA_CLICK}
+              eventProps={{ location: "nav", href: "/signup", label: "Get started" }}
+            >
+              Get started
+            </TrackedLink>
           </Button>
         </div>
       </div>

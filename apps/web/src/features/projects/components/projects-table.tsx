@@ -22,6 +22,8 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
@@ -132,6 +134,12 @@ export function ProjectsTable({
         cell: ({ row }) => (
           <Link
             href={`/project/${row.original.id}`}
+            onClick={() =>
+              track(EVENTS.PROJECTS_OPEN, {
+                project_id: row.original.id,
+                from: "table",
+              })
+            }
             className="font-bold hover:underline underline-offset-4"
           >
             {row.original.name}
@@ -193,7 +201,17 @@ export function ProjectsTable({
                   Rename
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/project/${row.original.id}`}>Open</Link>
+                  <Link
+                    href={`/project/${row.original.id}`}
+                    onClick={() =>
+                      track(EVENTS.PROJECTS_OPEN, {
+                        project_id: row.original.id,
+                        from: "table_menu",
+                      })
+                    }
+                  >
+                    Open
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

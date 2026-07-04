@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import {
   createMeetingAction,
   deleteMeetingAction,
@@ -42,7 +44,11 @@ export function useCreateMeeting(workspaceId: string) {
   return useMutation({
     mutationFn: async (body: MeetingCreate) =>
       unwrap(await createMeetingAction(workspaceId, body)),
-    onSuccess: () => {
+    onSuccess: (data, vars) => {
+      track(EVENTS.MEETINGS_CREATE, {
+        meeting_id: data.id,
+        has_project: Boolean(vars.projectId),
+      });
       qc.invalidateQueries({ queryKey: meetingKeys.list(workspaceId) });
     },
   });
@@ -52,7 +58,8 @@ export function useDeleteMeeting(workspaceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => unwrap(await deleteMeetingAction(id)),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      track(EVENTS.MEETINGS_DELETE, { meeting_id: id });
       qc.invalidateQueries({ queryKey: meetingKeys.list(workspaceId) });
     },
   });

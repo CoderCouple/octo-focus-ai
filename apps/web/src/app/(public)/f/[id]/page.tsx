@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PublicViewTracker } from "@/components/analytics/public-view-tracker";
 import { getPublicFigureApi } from "@/features/figures/api/saved-figures-api";
 import { FigureReadOnly } from "@/features/public/components/figure-readonly";
 
@@ -30,6 +31,7 @@ export default async function PublicFigurePage({ params }: PageProps) {
 
   return (
     <div className="h-screen w-screen">
+      <PublicViewTracker kind="figure" resourceId={id} />
       <FigureReadOnly dsl={figure.dsl} />
     </div>
   );

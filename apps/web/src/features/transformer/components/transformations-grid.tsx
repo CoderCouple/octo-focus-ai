@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ArrowUpRight, BarChart3, Trash2 } from "lucide-react";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,6 +47,13 @@ export function TransformationsGrid({
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/transformer/${row.id}`}
+                  onClick={() =>
+                    track(EVENTS.TRANSFORMER_OPEN, {
+                      transformation_id: row.id,
+                      output_kind: row.outputKind,
+                      from: "grid",
+                    })
+                  }
                   className="line-clamp-2 text-sm font-bold hover:underline underline-offset-4"
                 >
                   {row.title}
@@ -75,7 +84,17 @@ export function TransformationsGrid({
                     size="icon"
                     className="text-muted-foreground hover:text-foreground size-7"
                   >
-                    <Link href={`/transformer/${row.id}`} aria-label="Open">
+                    <Link
+                      href={`/transformer/${row.id}`}
+                      aria-label="Open"
+                      onClick={() =>
+                        track(EVENTS.TRANSFORMER_OPEN, {
+                          transformation_id: row.id,
+                          output_kind: row.outputKind,
+                          from: "grid_icon",
+                        })
+                      }
+                    >
                       <ArrowUpRight className="size-3.5" />
                     </Link>
                   </Button>
@@ -88,7 +107,14 @@ export function TransformationsGrid({
                     variant="ghost"
                     size="icon"
                     className="text-muted-foreground hover:text-foreground size-7"
-                    onClick={() => onOpenAnalytics(row)}
+                    onClick={() => {
+                      track(EVENTS.TRANSFORMER_ANALYTICS_OPEN, {
+                        transformation_id: row.id,
+                        output_kind: row.outputKind,
+                        from: "grid",
+                      });
+                      onOpenAnalytics(row);
+                    }}
                     aria-label="Analytics"
                   >
                     <BarChart3 className="size-3.5" />

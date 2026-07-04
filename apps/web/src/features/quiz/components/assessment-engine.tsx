@@ -2,7 +2,9 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -43,6 +45,25 @@ export function AssessmentEngine({ data, storageKey = null }: AssessmentEnginePr
   const questions = useMemo(() => normalizeQuizOutput(data).questions, [data]);
   const { state, hydrated, setStepIndex, setAnswer, submit, reset } =
     useQuizStorage(storageKey);
+  const startFiredRef = useRef(false);
+  const submitFiredRef = useRef(false);
+  const startedAtRef = useRef<number | null>(null);
+
+  // Fire start once the user actually engages (first answer set).
+  useEffect(() => {
+    if (startFiredRef.current) return;
+    const hasAnswer = Object.values(state.answers).some(
+      (a) => a !== undefined && a !== null,
+    );
+    if (!hasAnswer) return;
+    startFiredRef.current = true;
+    startedAtRef.current = Date.now();
+    track(EVENTS.PUBLIC_TRANSFORMER_START, {
+      output_kind: "quiz",
+      resource_id: storageKey ?? null,
+      question_count: questions.length,
+    });
+  }, [state.answers, questions.length, storageKey]);
 
   if (!hydrated) {
     return (
@@ -63,6 +84,19 @@ export function AssessmentEngine({ data, storageKey = null }: AssessmentEnginePr
 
   if (state.submitted) {
     const score = scoreQuiz(questions, state.answers);
+    if (!submitFiredRef.current) {
+      submitFiredRef.current = true;
+      const timeMs = startedAtRef.current ? Date.now() - startedAtRef.current : null;
+      const total = questions.length;
+      const scorePct = total > 0 ? Math.round((score.correct / total) * 100) : 0;
+      track(EVENTS.PUBLIC_TRANSFORMER_QUIZ_SUBMIT, {
+        resource_id: storageKey ?? null,
+        question_count: total,
+        correct: score.correct,
+        score_pct: scorePct,
+        time_ms: timeMs,
+      });
+    }
     return (
       <ResultsScreen
         questions={questions}
@@ -80,6 +114,12 @@ export function AssessmentEngine({ data, storageKey = null }: AssessmentEnginePr
   const progress = ((step + 1) / questions.length) * 100;
 
   function handleNext() {
+    track(EVENTS.PUBLIC_TRANSFORMER_QUIZ_ANSWER, {
+      resource_id: storageKey ?? null,
+      question_index: step,
+      question_type: q.type,
+      is_last: isLast,
+    });
     if (isLast) submit();
     else setStepIndex(step + 1);
   }

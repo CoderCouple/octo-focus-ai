@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import {
   deleteComposerAction,
   getProjectCompositionAction,
@@ -58,7 +60,8 @@ export function useDeleteComposer(workspaceId: string) {
       const r = await deleteComposerAction(compositionId);
       if (!r.success) throw new Error(r.message);
     },
-    onSuccess: () => {
+    onSuccess: (_data, compositionId) => {
+      track(EVENTS.COMPOSER_DELETE, { composition_id: compositionId });
       qc.invalidateQueries({ queryKey: composerKeys.workspaceList(workspaceId) });
     },
   });

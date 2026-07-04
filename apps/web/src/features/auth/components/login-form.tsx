@@ -18,6 +18,8 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 
@@ -58,17 +60,21 @@ export function LoginForm({ className, mode = "login", ...props }: LoginFormProp
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const isBusy = status.kind === "sending-email" || status.kind === "sending-oauth";
+  const submitEvent =
+    mode === "signup" ? EVENTS.AUTH_SIGNUP_SUBMIT : EVENTS.AUTH_LOGIN_SUBMIT;
 
   async function onEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email) return;
     setStatus({ kind: "sending-email" });
+    track(submitEvent, { method: "magic" });
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
+      track(EVENTS.AUTH_LOGIN_FAIL, { method: "magic", reason: error.message.slice(0, 120) });
       setStatus({ kind: "error", message: error.message });
       return;
     }
@@ -77,12 +83,16 @@ export function LoginForm({ className, mode = "login", ...props }: LoginFormProp
 
   async function onGoogleClick() {
     setStatus({ kind: "sending-oauth" });
+    track(submitEvent, { method: "google" });
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
-    if (error) setStatus({ kind: "error", message: error.message });
+    if (error) {
+      track(EVENTS.AUTH_LOGIN_FAIL, { method: "google", reason: error.message.slice(0, 120) });
+      setStatus({ kind: "error", message: error.message });
+    }
   }
 
   return (

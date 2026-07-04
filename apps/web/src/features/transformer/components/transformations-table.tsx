@@ -17,6 +17,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ArrowUpRight, BarChart3, LayoutGrid, Rows3, Trash2, Wand2 } from "lucide-react";
+import { EVENTS } from "@/lib/analytics/events";
+import { track } from "@/lib/analytics/posthog";
 import { NewTransformationDialog } from "./new-transformation-dialog";
 import { TransformationAnalyticsSheet } from "./transformation-analytics-sheet";
 import { TransformationsGrid } from "./transformations-grid";
@@ -84,7 +86,12 @@ export function TransformationsTable({
           <ToggleGroup
             type="single"
             value={view}
-            onValueChange={(v) => v && setView(v as "table" | "cards")}
+            onValueChange={(v) => {
+              if (!v) return;
+              const next = v as "table" | "cards";
+              setView(next);
+              track(EVENTS.TRANSFORMER_VIEW_TOGGLE, { view: next });
+            }}
             variant="outline"
             size="sm"
           >
@@ -126,6 +133,13 @@ export function TransformationsTable({
                   <TableCell>
                     <Link
                       href={`/transformer/${row.id}`}
+                      onClick={() =>
+                        track(EVENTS.TRANSFORMER_OPEN, {
+                          transformation_id: row.id,
+                          output_kind: row.outputKind,
+                          from: "table",
+                        })
+                      }
                       className="font-bold hover:underline underline-offset-4"
                     >
                       {row.title}
@@ -164,7 +178,17 @@ export function TransformationsTable({
                             size="icon"
                             className="text-muted-foreground hover:text-foreground size-7"
                           >
-                            <Link href={`/transformer/${row.id}`} aria-label="Open">
+                            <Link
+                              href={`/transformer/${row.id}`}
+                              aria-label="Open"
+                              onClick={() =>
+                                track(EVENTS.TRANSFORMER_OPEN, {
+                                  transformation_id: row.id,
+                                  output_kind: row.outputKind,
+                                  from: "table_icon",
+                                })
+                              }
+                            >
                               <ArrowUpRight className="size-3.5" />
                             </Link>
                           </Button>
@@ -177,7 +201,13 @@ export function TransformationsTable({
                             variant="ghost"
                             size="icon"
                             className="text-muted-foreground hover:text-foreground size-7"
-                            onClick={() => setAnalyticsTarget(row)}
+                            onClick={() => {
+                              track(EVENTS.TRANSFORMER_ANALYTICS_OPEN, {
+                                transformation_id: row.id,
+                                output_kind: row.outputKind,
+                              });
+                              setAnalyticsTarget(row);
+                            }}
                             aria-label="Analytics"
                           >
                             <BarChart3 className="size-3.5" />
