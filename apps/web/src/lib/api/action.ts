@@ -14,7 +14,7 @@
  *   const items = r.data;
  */
 import "server-only";
-import { actionFailure, actionSuccess, type ActionResponse } from "./base-response";
+import { actionFailure, actionSuccess, type ActionResponse } from "@octofocus/api-client";
 
 export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResponse<T>> {
   try {

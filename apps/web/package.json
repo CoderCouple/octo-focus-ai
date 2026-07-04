@@ -25,6 +25,7 @@
     "@iconify-icons/logos": "^1.2.36",
     "@iconify-icons/lucide": "^1.2.135",
     "@iconify/react": "^6.0.2",
+    "@octofocus/api-client": "workspace:*",
     "@octofocus/diagrams": "workspace:*",
     "@octofocus/shared": "workspace:*",
     "@radix-ui/react-dialog": "^1.1.17",
