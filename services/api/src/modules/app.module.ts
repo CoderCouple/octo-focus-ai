@@ -24,6 +24,7 @@ import { TransformationsModule } from "./transformations.module";
 import { PublicModule } from "./public.module";
 import { PublishModule } from "./publish.module";
 import { SharingModule } from "./sharing.module";
+import { TranscriptionModule } from "./transcription.module";
 import { WorkspacesModule } from "./workspaces.module";
 
 @Module({
@@ -45,6 +46,7 @@ import { WorkspacesModule } from "./workspaces.module";
     ProjectPanePrefsModule,
     FigureResourceModule,
     SharingModule,
+    TranscriptionModule,
     PublishModule,
     PublicModule,
     AiRunsModule,

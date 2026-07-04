@@ -7,6 +7,7 @@ import { DatabaseModule } from "../db/database.module";
 import { MeetingsRepository } from "../db/repository/meetings.repository";
 import { ProjectsRepository } from "../db/repository/projects.repository";
 import { MeetingsService } from "../service/meetings.service";
+import { TranscriptionModule } from "./transcription.module";
 import { WorkspacesModule } from "./workspaces.module";
 
 // LlmService is registered locally rather than via a separate
@@ -14,7 +15,7 @@ import { WorkspacesModule } from "./workspaces.module";
 // SDK and there is no LlmModule. MeetingsService injects it for the
 // `summarize()` flow added in PR4.
 @Module({
-  imports: [DatabaseModule, AuthModule, WorkspacesModule],
+  imports: [DatabaseModule, AuthModule, WorkspacesModule, TranscriptionModule],
   controllers: [MeetingsController],
   providers: [MeetingsRepository, ProjectsRepository, MeetingsService, ChangeEventsService, LlmService],
   exports: [MeetingsService, MeetingsRepository],

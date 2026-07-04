@@ -33,6 +33,10 @@ const meetingsCols = {
   audioDurationSec: meetings.audioDurationSec,
   audioSizeBytes: meetings.audioSizeBytes,
   audioUploadedAt: meetings.audioUploadedAt,
+  transcriptionStatus: meetings.transcriptionStatus,
+  transcriptionProvider: meetings.transcriptionProvider,
+  transcriptionError: meetings.transcriptionError,
+  transcriptionFinishedAt: meetings.transcriptionFinishedAt,
   publicSlug: meetings.publicSlug,
   visibility: meetings.visibility,
   publishedAt: meetings.publishedAt,
@@ -106,11 +110,61 @@ export class MeetingsRepository {
         audioDurationSec: audio.durationSec ?? null,
         audioSizeBytes: audio.sizeBytes,
         audioUploadedAt: new Date(),
+        // A fresh recording resets any prior transcription state — the
+        // async job kicked off after upload flips this to 'pending' → 'done'.
+        transcriptionStatus: "idle",
+        transcriptionProvider: null,
+        transcriptionError: null,
+        transcriptionFinishedAt: null,
         updatedAt: new Date(),
       })
       .where(eq(meetings.id, id))
       .returning(meetingsCols);
     return rows[0] ?? null;
+  }
+
+  async markTranscriptionPending(id: string): Promise<void> {
+    await this.db
+      .update(meetings)
+      .set({
+        transcriptionStatus: "pending",
+        transcriptionError: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(meetings.id, id));
+  }
+
+  async markTranscriptionDone(
+    id: string,
+    result: { transcript: string; provider: string },
+  ): Promise<void> {
+    await this.db
+      .update(meetings)
+      .set({
+        transcript: result.transcript,
+        transcriptionStatus: "done",
+        transcriptionProvider: result.provider,
+        transcriptionError: null,
+        transcriptionFinishedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(meetings.id, id));
+  }
+
+  async markTranscriptionFailed(
+    id: string,
+    error: { provider: string; message: string },
+  ): Promise<void> {
+    await this.db
+      .update(meetings)
+      .set({
+        transcriptionStatus: "failed",
+        transcriptionProvider: error.provider,
+        transcriptionError: error.message,
+        transcriptionFinishedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(meetings.id, id));
   }
 
   async getAudio(

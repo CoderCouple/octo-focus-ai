@@ -1,6 +1,8 @@
 import type { meetings } from "../db/schemas/meetings";
 import type { CreatorSummary, Visibility } from "./project.model";
 
+export type TranscriptionStatus = "idle" | "pending" | "done" | "failed";
+
 /** Plain model — never includes the audio bytea blob. */
 export interface Meeting {
   id: string;
@@ -16,6 +18,10 @@ export interface Meeting {
   audioDurationSec: number | null;
   audioSizeBytes: number | null;
   audioUploadedAt: Date | null;
+  transcriptionStatus: TranscriptionStatus;
+  transcriptionProvider: string | null;
+  transcriptionError: string | null;
+  transcriptionFinishedAt: Date | null;
   publicSlug: string | null;
   visibility: Visibility;
   publishedAt: Date | null;
@@ -51,6 +57,10 @@ export function toMeeting(
     audioDurationSec: row.audioDurationSec,
     audioSizeBytes: row.audioSizeBytes,
     audioUploadedAt: row.audioUploadedAt,
+    transcriptionStatus: row.transcriptionStatus,
+    transcriptionProvider: row.transcriptionProvider,
+    transcriptionError: row.transcriptionError,
+    transcriptionFinishedAt: row.transcriptionFinishedAt,
     publicSlug: row.publicSlug,
     visibility: row.visibility,
     publishedAt: row.publishedAt,
