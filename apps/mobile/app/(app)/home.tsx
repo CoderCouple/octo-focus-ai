@@ -51,6 +51,19 @@ export default function HomeScreen() {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push("/(app)/composer")}
+            className="border-border/60 bg-card mt-3 flex-row items-center justify-between rounded-2xl border p-5 active:opacity-70"
+          >
+            <View className="flex-1 pr-3">
+              <Text className="text-foreground text-base font-medium">Composer</Text>
+              <Text className="text-muted-foreground mt-1 text-sm">
+                Read your AI-drafted compositions — editing stays on web.
+              </Text>
+            </View>
+            <Text className="text-muted-foreground text-lg">›</Text>
+          </Pressable>
+
+          <Pressable
             onPress={() => router.push("/(app)/spike")}
             className="border-border/60 bg-card mt-3 flex-row items-center justify-between rounded-2xl border p-5 active:opacity-70"
           >
