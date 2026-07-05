@@ -80,22 +80,26 @@ export const QuizBlock = createReactBlockSpec(quizBlockConfig, {
     const [data, setData] = useState<QuizOutput>(() => parseSnapshot(snapshot));
 
     useEffect(() => {
-      if (!transformationId) return;
+      // Public / read-only views can't hit the authed /transformations
+      // endpoint (403). They render off the embedded `snapshot` only.
+      if (!transformationId || !editor.isEditable) return;
       let alive = true;
-      void getTransformationClientApi(transformationId).then((row) => {
-        if (!alive) return;
-        const next = normalizeQuizOutput(row.output);
-        if (!next.questions.length) return;
-        setData(next);
-        if (editor.isEditable) {
+      void getTransformationClientApi(transformationId)
+        .then((row) => {
+          if (!alive) return;
+          const next = normalizeQuizOutput(row.output);
+          if (!next.questions.length) return;
+          setData(next);
           const nextSnapshot = JSON.stringify(next);
           if (nextSnapshot !== snapshot) {
             editor.updateBlock(block, {
               props: { snapshot: nextSnapshot, title: row.title || title },
             });
           }
-        }
-      });
+        })
+        .catch(() => {
+          // Non-fatal — snapshot render already succeeded.
+        });
       return () => {
         alive = false;
       };

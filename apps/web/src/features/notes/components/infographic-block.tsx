@@ -67,14 +67,16 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
     const [data, setData] = useState<InfographicOutput>(() => parseSnapshot(snapshot));
 
     useEffect(() => {
-      if (!transformationId) return;
+      // Public / read-only views can't hit the authed /transformations
+      // endpoint (403). They render off the embedded `snapshot` only.
+      if (!transformationId || !editor.isEditable) return;
       let alive = true;
-      void getTransformationClientApi(transformationId).then((row) => {
-        if (!alive) return;
-        const next = row.output as InfographicOutput;
-        if (!next || (typeof next.dsl !== "string" && typeof next.svg !== "string")) return;
-        setData(next);
-        if (editor.isEditable) {
+      void getTransformationClientApi(transformationId)
+        .then((row) => {
+          if (!alive) return;
+          const next = row.output as InfographicOutput;
+          if (!next || (typeof next.dsl !== "string" && typeof next.svg !== "string")) return;
+          setData(next);
           const nextSnapshot = JSON.stringify(next);
           if (nextSnapshot !== snapshot) {
             editor.updateBlock(block, {
@@ -84,8 +86,12 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
               },
             });
           }
-        }
-      });
+        })
+        .catch(() => {
+          // Non-fatal — fall back to the embedded snapshot we already
+          // rendered on mount. Common when a shared user isn't a
+          // member of the transformation's workspace.
+        });
       return () => {
         alive = false;
       };
