@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  BlockNoteSchema,
-  defaultBlockSpecs,
-  filterSuggestionItems,
-  type BlockNoteEditor,
-} from "@blocknote/core";
+import { filterSuggestionItems, type BlockNoteEditor } from "@blocknote/core";
 import {
   getDefaultReactSlashMenuItems,
   SuggestionMenuController,
@@ -25,54 +20,16 @@ import {
   type Transformation,
 } from "@/features/transformer";
 import { updateNoteAction } from "../actions/notes-actions";
+import { octoBlockNoteSchema } from "../lib/blocknote-schema";
 import { parseEmbedUrl } from "../lib/parse-embed-url";
-import { CodeBlock } from "./code-block";
-import { FigureBlock } from "./figure-block";
-import { FlashcardsBlock } from "./flashcards-block";
-import { GenerativeUiBlock } from "./generative-ui-block";
-import { InfographicBlock } from "./infographic-block";
-import { MermaidBlock } from "./mermaid-block";
-import { MindMapBlock } from "./mindmap-block";
-import { QuizBlock } from "./quiz-block";
 import { TableOfContentsRail } from "./table-of-contents-rail";
 
 const SAVE_DEBOUNCE_MS = 1200;
 
-const schema = BlockNoteSchema.create({
-  blockSpecs: {
-    ...defaultBlockSpecs,
-    mermaid: MermaidBlock(),
-    // ONE code block everywhere — `richCode`. Legacy `codeBlock`
-    // instances stored in old notes are rewritten to `richCode` by
-    // `migrateBlocks` BEFORE the editor sees them, so we no longer
-    // register a back-compat spec under `codeBlock`.
-    richCode: CodeBlock(),
-    // Live-rendered React/HTML artifact pasted from the Components
-    // studio (or hand-written). Powered by react-live + the iframe
-    // artifact renderer.
-    generativeUi: GenerativeUiBlock(),
-    // Embedded canvas figure — rendered via the same read-only tldraw
-    // path the /f/<id> public page uses. Pasted from the canvas
-    // "Save figure" flow or inserted via the slash menu.
-    figure: FigureBlock(),
-    // Transformer-produced artifacts. Each block stores a
-    // `transformationId` (source of truth) + a JSON snapshot (offline
-    // fallback). Inserted from the Transformer detail page's
-    // "Add to note" button.
-    quiz: QuizBlock(),
-    flashcards: FlashcardsBlock(),
-    infographic: InfographicBlock(),
-    // Interactive mind map (mindmapcn / mind-elixir). Stores mermaid
-    // text as the canonical source; renderer parses to a mind-elixir
-    // tree and falls back to raw mermaid on parse failure.
-    mindmap: MindMapBlock(),
-  },
-});
-
 type OctoEditor = BlockNoteEditor<
-  typeof schema.blockSchema,
-  typeof schema.inlineContentSchema,
-  typeof schema.styleSchema
+  typeof octoBlockNoteSchema.blockSchema,
+  typeof octoBlockNoteSchema.inlineContentSchema,
+  typeof octoBlockNoteSchema.styleSchema
 >;
 
 function insertMermaidItem(editor: OctoEditor): DefaultReactSuggestionItem {
@@ -202,7 +159,7 @@ export function NotesEditor({
       : undefined;
 
   const editor = useCreateBlockNote({
-    schema,
+    schema: octoBlockNoteSchema,
     initialContent: initialBlocks,
   });
 
