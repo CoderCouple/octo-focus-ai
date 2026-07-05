@@ -61,22 +61,26 @@ export const FlashcardsBlock = createReactBlockSpec(flashcardsBlockConfig, {
     const [data, setData] = useState<FlashcardsOutput>(() => parseSnapshot(snapshot));
 
     useEffect(() => {
-      if (!transformationId) return;
+      // Public / read-only views can't hit the authed /transformations
+      // endpoint (403). They render off the embedded `snapshot` only.
+      if (!transformationId || !editor.isEditable) return;
       let alive = true;
-      void getTransformationClientApi(transformationId).then((row) => {
-        if (!alive) return;
-        const next = row.output as FlashcardsOutput;
-        if (!next || !Array.isArray(next.cards)) return;
-        setData(next);
-        if (editor.isEditable) {
+      void getTransformationClientApi(transformationId)
+        .then((row) => {
+          if (!alive) return;
+          const next = row.output as FlashcardsOutput;
+          if (!next || !Array.isArray(next.cards)) return;
+          setData(next);
           const nextSnapshot = JSON.stringify(next);
           if (nextSnapshot !== snapshot) {
             editor.updateBlock(block, {
               props: { snapshot: nextSnapshot, title: row.title || title },
             });
           }
-        }
-      });
+        })
+        .catch(() => {
+          // Non-fatal — snapshot render already succeeded.
+        });
       return () => {
         alive = false;
       };
