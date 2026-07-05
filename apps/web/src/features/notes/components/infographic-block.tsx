@@ -123,6 +123,53 @@ export const InfographicBlock = createReactBlockSpec(infographicBlockConfig, {
 });
 
 /**
+ * @antv/infographic hard-codes an icon-lookup URL to a Chinese CDN
+ * (weavefox.cn) that's unreachable from many networks and leaks the
+ * viewer's IP to a third party. The library has no config override —
+ * see node_modules/@antv/infographic/esm/constants/service.js.
+ *
+ * We install a scoped fetch shim on first mount that intercepts that
+ * exact hostname and returns a synthetic empty-result response. The
+ * library sees `{ success: true, data: [] }`, gracefully renders
+ * without the icon, and no network hit reaches the CN endpoint.
+ *
+ * All other fetches (image loading, remote resources) pass through
+ * unmodified — the hostname check is exact.
+ */
+const ICON_SHIM_FLAG = "__octoInfographicIconShim";
+const WEAVEFOX_ORIGIN = "https://www.weavefox.cn/";
+const EMPTY_ICON_RESPONSE_BODY = JSON.stringify({ success: true, data: [] });
+
+function installIconShimOnce() {
+  if (typeof window === "undefined") return;
+  const w = window as Window & { [ICON_SHIM_FLAG]?: true };
+  if (w[ICON_SHIM_FLAG]) return;
+  w[ICON_SHIM_FLAG] = true;
+
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function shimmedFetch(
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> {
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input?.url ?? "";
+    if (url.startsWith(WEAVEFOX_ORIGIN)) {
+      return Promise.resolve(
+        new Response(EMPTY_ICON_RESPONSE_BODY, {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    }
+    return originalFetch(input, init);
+  };
+}
+
+/**
  * Renders an AntV Infographic DSL into the container. Loads the
  * runtime lazily — the library pulls in d3 + culori + roughjs + etc,
  * and we only need it when a block is actually mounted.
@@ -133,6 +180,7 @@ function AntvInfographicRender({ dsl }: { dsl: string }) {
 
   useEffect(() => {
     if (!ref.current || !dsl) return;
+    installIconShimOnce();
     let disposed = false;
     let instance: { destroy: () => void } | null = null;
 
