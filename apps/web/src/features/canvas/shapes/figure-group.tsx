@@ -198,68 +198,90 @@ export class FigureGroupShapeUtil extends ShapeUtil<FigureGroupShape> {
             {label}
           </span>
           {figureId ? (
-            <>
-              <button
-                type="button"
-                title="Copy embed URL"
-                aria-label="Copy embed URL"
-                onPointerDownCapture={(e) => e.stopPropagation()}
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  const url = `${window.location.origin}/f/${figureId}`;
-                  try {
-                    await navigator.clipboard.writeText(url);
-                  } catch {
-                    // Clipboard API can be blocked in some contexts;
-                    // silently swallow — the URL is still selectable
-                    // via the public page if needed.
-                  }
-                }}
-                style={{
-                  flex: "0 0 auto",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 20,
-                  height: 20,
-                  border: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                  borderRadius: 4,
-                  color: "#71717a",
-                  padding: 0,
-                }}
-              >
-                {/* Inline link icon — keeps the shape util free of
-                    a lucide dependency at render time. */}
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-              </button>
-              <span
-                draggable
-                onDragStart={handleDragStart}
-                onPointerDownCapture={(e) => e.stopPropagation()}
-                title="Drag into a note to embed this figure"
-                role="button"
-                aria-label="Drag to embed in a note"
-                style={{
-                  flex: "0 0 auto",
-                  cursor: "grab",
-                  userSelect: "none",
-                  padding: "2px 4px",
-                  borderRadius: 4,
-                  color: "#71717a",
-                  fontSize: 12,
-                  lineHeight: 1,
-                  letterSpacing: -1,
-                }}
-              >
-                ⋮⋮
-              </span>
-            </>
+            <button
+              type="button"
+              title="Copy embed URL"
+              aria-label="Copy embed URL"
+              onPointerDownCapture={(e) => e.stopPropagation()}
+              onClick={async (e) => {
+                e.stopPropagation();
+                const url = `${window.location.origin}/f/${figureId}`;
+                try {
+                  await navigator.clipboard.writeText(url);
+                } catch {
+                  // Clipboard API can be blocked in some contexts;
+                  // silently swallow — the URL is still selectable
+                  // via the public page if needed.
+                }
+              }}
+              style={{
+                flex: "0 0 auto",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 22,
+                height: 22,
+                border: "none",
+                background: "transparent",
+                cursor: "pointer",
+                borderRadius: 4,
+                color: "#71717a",
+                padding: 0,
+              }}
+            >
+              {/* Inline link icon — keeps the shape util free of
+                  a lucide dependency at render time. */}
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </button>
           ) : null}
+          {/* Drag handle is always rendered so the affordance is
+              obviously discoverable. Dragging is disabled until the
+              figure has an id (auto-save picks it up ~1s after the
+              DSL settles); the tooltip explains the state.
+              Icon is a proper GripVertical SVG so it renders reliably
+              across fonts and platforms — the previous `⋮⋮` glyph was
+              too small to read on Retina + too fragile to depend on. */}
+          <span
+            draggable={Boolean(figureId)}
+            onDragStart={handleDragStart}
+            onPointerDownCapture={(e) => e.stopPropagation()}
+            title={
+              figureId
+                ? "Drag into a note to embed this figure"
+                : "Saving figure… drag will enable in a moment"
+            }
+            role="button"
+            aria-label={
+              figureId
+                ? "Drag to embed in a note"
+                : "Drag handle (figure is still saving)"
+            }
+            style={{
+              flex: "0 0 auto",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 22,
+              height: 22,
+              cursor: figureId ? "grab" : "wait",
+              userSelect: "none",
+              borderRadius: 4,
+              color: figureId ? "#52525b" : "#a1a1aa",
+              opacity: figureId ? 1 : 0.5,
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="9" cy="5" r="1" fill="currentColor" />
+              <circle cx="9" cy="12" r="1" fill="currentColor" />
+              <circle cx="9" cy="19" r="1" fill="currentColor" />
+              <circle cx="15" cy="5" r="1" fill="currentColor" />
+              <circle cx="15" cy="12" r="1" fill="currentColor" />
+              <circle cx="15" cy="19" r="1" fill="currentColor" />
+            </svg>
+          </span>
         </div>
       </HTMLContainer>
     );
