@@ -1,5 +1,7 @@
 import { listWorkspaceMeetingsApi } from "@/features/meetings/api/meetings-api";
+import { MeetingsStats } from "@/features/meetings/components/meetings-stats";
 import { MeetingsTable } from "@/features/meetings/components/meetings-table";
+import { deriveMeetingsStats } from "@/features/meetings/lib/derive-meetings-stats";
 import {
   getActiveWorkspaceIdCookie,
   resolveActiveMembership,
@@ -11,24 +13,24 @@ export default async function MeetingsPage() {
   const activeId = await getActiveWorkspaceIdCookie();
   const active = resolveActiveMembership(me.memberships, activeId);
   if (!active) return null;
+  const workspaceId = active.workspace.id;
 
   let meetings: Awaited<ReturnType<typeof listWorkspaceMeetingsApi>>;
   try {
-    meetings = await listWorkspaceMeetingsApi(active.workspace.id);
+    meetings = await listWorkspaceMeetingsApi(workspaceId);
   } catch {
     meetings = [];
   }
+  const stats = deriveMeetingsStats(meetings);
 
   return (
-    <section className="flex h-full flex-col gap-6 p-8">
-      <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold">Meetings</h1>
-        <p className="text-muted-foreground text-sm">
-          Record + transcribe meetings. Click any meeting to view its
-          recording, transcript, and AI summary.
-        </p>
-      </header>
-      <MeetingsTable workspaceId={active.workspace.id} initialData={meetings} />
-    </section>
+    <div className="flex flex-1 flex-col">
+      <div className="@container/main flex flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+          <MeetingsStats stats={stats} />
+          <MeetingsTable workspaceId={workspaceId} initialData={meetings} />
+        </div>
+      </div>
+    </div>
   );
 }

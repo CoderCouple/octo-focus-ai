@@ -19,7 +19,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { Loader2, Mic, Plus } from "lucide-react";
+import { LayoutGrid, Loader2, Mic, Plus, Rows3 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -62,6 +62,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { MeetingsGrid } from "./meetings-grid";
 import { useCreateMeeting, useDeleteMeeting, useRenameMeeting, useWorkspaceMeetings } from "../hooks/use-meetings";
 import { formatDuration } from "../lib/format-duration";
 import type { WorkspaceMeetingSummary } from "../types";
@@ -94,6 +96,7 @@ export function MeetingsTable({
   const [renameTarget, setRenameTarget] = useState<WorkspaceMeetingSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
+  const [view, setView] = useState<"table" | "cards">("table");
   const sorting = useMemo(
     () => SORT_OPTIONS.find((o) => o.key === sortKey)?.sorting ?? [],
     [sortKey],
@@ -239,38 +242,71 @@ export function MeetingsTable({
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center justify-end gap-2 px-4 lg:px-6">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              <IconArrowsSort />
-              <span className="hidden lg:inline">{currentSortLabel}</span>
-              <span className="lg:hidden">Sort</span>
-              <IconChevronDown />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            {SORT_OPTIONS.map((opt) => (
-              <DropdownMenuItem
-                key={opt.key}
-                onSelect={() => setSortKey(opt.key)}
-                className={sortKey === opt.key ? "bg-accent font-medium" : ""}
-              >
-                {opt.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button size="sm" onClick={handleNew} disabled={create.isPending}>
-          {create.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Plus className="h-4 w-4" />
-          )}
-          New meeting
-        </Button>
+      <div className="flex items-center justify-between gap-2 px-4 lg:px-6">
+        <p className="text-muted-foreground text-sm">
+          {meetings.length} meeting{meetings.length === 1 ? "" : "s"}
+        </p>
+        <div className="flex items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={view}
+            onValueChange={(v) => {
+              if (!v) return;
+              setView(v as "table" | "cards");
+            }}
+            variant="outline"
+            size="sm"
+          >
+            <ToggleGroupItem value="table" aria-label="Table view">
+              <Rows3 className="size-3.5" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="cards" aria-label="Card view">
+              <LayoutGrid className="size-3.5" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <IconArrowsSort />
+                <span className="hidden lg:inline">{currentSortLabel}</span>
+                <span className="lg:hidden">Sort</span>
+                <IconChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {SORT_OPTIONS.map((opt) => (
+                <DropdownMenuItem
+                  key={opt.key}
+                  onSelect={() => setSortKey(opt.key)}
+                  className={sortKey === opt.key ? "bg-accent font-medium" : ""}
+                >
+                  {opt.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button size="sm" onClick={handleNew} disabled={create.isPending}>
+            {create.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Plus className="h-4 w-4" />
+            )}
+            New meeting
+          </Button>
+        </div>
       </div>
 
+      {view === "cards" ? (
+        <MeetingsGrid
+          rows={meetings}
+          onDelete={(row) =>
+            remove.mutate(row.id, {
+              onSuccess: () => toast.success("Meeting deleted"),
+              onError: (e) => toast.error(e.message),
+            })
+          }
+        />
+      ) : (
       <div className="px-4 lg:px-6">
         <div className="overflow-hidden rounded-lg border">
           <Table>
@@ -316,10 +352,11 @@ export function MeetingsTable({
           </Table>
         </div>
       </div>
+      )}
 
       <div className="flex items-center justify-between gap-4 px-4 lg:px-6">
         <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-          {meetings.length} meeting{meetings.length === 1 ? "" : "s"}
+          {view === "cards" ? "Card view" : `${meetings.length} meeting${meetings.length === 1 ? "" : "s"}`}
         </div>
         <div className="flex items-center gap-6">
           <div className="hidden items-center gap-2 lg:flex">

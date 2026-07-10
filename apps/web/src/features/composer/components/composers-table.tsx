@@ -18,7 +18,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { Sparkles } from "lucide-react";
+import { LayoutGrid, Rows3, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -50,6 +50,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreateProjectDialog } from "@/features/projects/components/create-project-dialog";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ComposersGrid } from "./composers-grid";
 import { useDeleteComposer, useWorkspaceComposers } from "../hooks/use-composers";
 import type { WorkspaceCompositionSummary } from "../types";
 
@@ -87,6 +89,7 @@ export function ComposersTable({
   const remove = useDeleteComposer(workspaceId);
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceCompositionSummary | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
+  const [view, setView] = useState<"table" | "cards">("table");
   const sorting = useMemo(
     () => SORT_OPTIONS.find((o) => o.key === sortKey)?.sorting ?? [],
     [sortKey],
@@ -219,6 +222,23 @@ export function ComposersTable({
           {rows.length} composition{rows.length === 1 ? "" : "s"}
         </p>
         <div className="flex items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={view}
+            onValueChange={(v) => {
+              if (!v) return;
+              setView(v as "table" | "cards");
+            }}
+            variant="outline"
+            size="sm"
+          >
+            <ToggleGroupItem value="table" aria-label="Table view">
+              <Rows3 className="size-3.5" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="cards" aria-label="Card view">
+              <LayoutGrid className="size-3.5" />
+            </ToggleGroupItem>
+          </ToggleGroup>
           <CreateProjectDialog
             workspaceId={workspaceId}
             label="New composition"
@@ -248,6 +268,9 @@ export function ComposersTable({
         </div>
       </div>
 
+      {view === "cards" ? (
+        <ComposersGrid rows={rows} onDelete={setDeleteTarget} />
+      ) : (
       <div className="px-4 lg:px-6">
         <div className="overflow-hidden rounded-lg border">
           <Table>
@@ -285,10 +308,11 @@ export function ComposersTable({
           </Table>
         </div>
       </div>
+      )}
 
       <div className="flex items-center justify-between gap-4 px-4 lg:px-6">
         <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-          {rows.length} composition{rows.length === 1 ? "" : "s"}
+          {view === "cards" ? "Card view" : `${rows.length} composition${rows.length === 1 ? "" : "s"}`}
         </div>
         <div className="flex items-center gap-6">
           <div className="hidden items-center gap-2 lg:flex">
