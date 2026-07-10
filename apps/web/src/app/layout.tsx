@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AnalyticsProvider } from "@/components/analytics-provider";
+import { DeadPlaceholderShim } from "@/components/dead-placeholder-shim";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
@@ -28,6 +29,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <QueryProvider>
+            <DeadPlaceholderShim />
             <Suspense fallback={null}>
               <AnalyticsProvider />
             </Suspense>
