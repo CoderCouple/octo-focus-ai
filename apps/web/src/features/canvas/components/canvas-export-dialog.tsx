@@ -39,16 +39,16 @@ export function CanvasExportDialog({ canvasId, getEditor }: CanvasExportDialogPr
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Tooltip>
-          <TooltipTrigger asChild>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DialogTrigger asChild>
             <Button variant="ghost" size="sm" className="size-8 p-0" aria-label="Export">
               <Download className="size-3.5" />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>Export — save the canvas as an image URL</TooltipContent>
-        </Tooltip>
-      </DialogTrigger>
+          </DialogTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Export — save the canvas as an image URL</TooltipContent>
+      </Tooltip>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Export canvas as image</DialogTitle>

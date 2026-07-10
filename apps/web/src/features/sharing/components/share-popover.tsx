@@ -63,23 +63,25 @@ export interface SharePopoverProps {
 export function SharePopover({ iconOnly, ...props }: SharePopoverProps) {
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        {iconOnly ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
+      {iconOnly ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>
               <Button variant="ghost" size="sm" className="size-8 p-0" aria-label="Share">
                 <Share2 className="size-3.5" />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>Share — invite people or publish a link</TooltipContent>
-          </Tooltip>
-        ) : (
+            </PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Share — invite people or publish a link</TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild>
           <Button variant="ghost" size="sm" className="gap-1.5">
             <Share2 className="size-3.5" />
             Share
           </Button>
-        )}
-      </PopoverTrigger>
+        </PopoverTrigger>
+      )}
       <PopoverContent className="p-0">
         <SharePopoverBody {...props} />
       </PopoverContent>

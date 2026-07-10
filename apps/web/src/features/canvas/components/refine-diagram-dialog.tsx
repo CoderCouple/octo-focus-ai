@@ -75,9 +75,9 @@ export function RefineDiagramDialog({ currentDsl, onRefined }: RefineDiagramDial
         if (!next) setInstruction("");
       }}
     >
-      <DialogTrigger asChild>
-        <Tooltip>
-          <TooltipTrigger asChild>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DialogTrigger asChild>
             <Button
               variant="ghost"
               size="sm"
@@ -87,10 +87,10 @@ export function RefineDiagramDialog({ currentDsl, onRefined }: RefineDiagramDial
             >
               <Wand2 className="size-3.5" />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>Refine — describe an edit, Claude rewrites the DSL</TooltipContent>
-        </Tooltip>
-      </DialogTrigger>
+          </DialogTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Refine — describe an edit, Claude rewrites the DSL</TooltipContent>
+      </Tooltip>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
