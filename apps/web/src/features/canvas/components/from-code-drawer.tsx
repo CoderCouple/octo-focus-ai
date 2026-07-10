@@ -112,16 +112,16 @@ export function FromCodeDrawer({ currentDsl, onGenerated }: FromCodeDrawerProps)
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Tooltip>
-          <TooltipTrigger asChild>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <SheetTrigger asChild>
             <Button variant="ghost" size="sm" className="size-8 p-0" aria-label="From code">
               <FileCode2 className="size-3.5" />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>From code — generate a diagram from source</TooltipContent>
-        </Tooltip>
-      </SheetTrigger>
+          </SheetTrigger>
+        </TooltipTrigger>
+        <TooltipContent>From code — generate a diagram from source</TooltipContent>
+      </Tooltip>
       <SheetContent side="right" className="flex w-full flex-col gap-4 p-0 sm:max-w-xl">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="flex items-center gap-2 text-base">
