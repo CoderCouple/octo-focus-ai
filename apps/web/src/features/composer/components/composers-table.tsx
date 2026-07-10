@@ -49,6 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CreateProjectDialog } from "@/features/projects/components/create-project-dialog";
 import { useDeleteComposer, useWorkspaceComposers } from "../hooks/use-composers";
 import type { WorkspaceCompositionSummary } from "../types";
 
@@ -193,15 +194,20 @@ export function ComposersTable({
 
   if (rows.length === 0) {
     return (
-      <div className="border-border bg-card mx-4 flex flex-col items-center gap-2 rounded-lg border p-12 text-center lg:mx-6">
+      <div className="border-border bg-card mx-4 flex flex-col items-center gap-3 rounded-lg border p-12 text-center lg:mx-6">
         <div className="bg-muted grid size-10 place-items-center rounded-full">
           <Sparkles className="size-5" />
         </div>
         <p className="font-medium">No compositions yet</p>
         <p className="text-muted-foreground max-w-sm text-sm">
-          Open a project, switch to the Composer pane, and ask a question. Compositions appear here
-          as you use them.
+          Start one from here, or open an existing project and switch to the
+          Composer pane.
         </p>
+        <CreateProjectDialog
+          workspaceId={workspaceId}
+          label="New composition"
+          mode="composer"
+        />
       </div>
     );
   }
@@ -212,7 +218,13 @@ export function ComposersTable({
         <p className="text-muted-foreground text-sm">
           {rows.length} composition{rows.length === 1 ? "" : "s"}
         </p>
-        <DropdownMenu>
+        <div className="flex items-center gap-2">
+          <CreateProjectDialog
+            workspaceId={workspaceId}
+            label="New composition"
+            mode="composer"
+          />
+          <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
               <IconArrowsSort />
@@ -233,6 +245,7 @@ export function ComposersTable({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </div>
 
       <div className="px-4 lg:px-6">

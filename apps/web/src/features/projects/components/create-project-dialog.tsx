@@ -15,26 +15,27 @@ interface CreateProjectDialogProps {
   label?: string;
   /**
    * Which focus view to land on right after creation.
-   * - `notes`  → `/note/<noteId>`         (focus note editor)
-   * - `canvas` → `/canvas/<canvasId>`     (focus canvas editor)
-   * - undefined → `/project/<projectId>` (split view, both panes)
+   * - `notes`    → `/note/<noteId>`             (focus note editor)
+   * - `canvas`   → `/canvas/<canvasId>`         (focus canvas editor)
+   * - `composer` → `/composer/<compositionId>`  (focus composer)
+   * - undefined  → `/project/<projectId>`       (split view, both panes)
    *
-   * For `notes` / `canvas` we have the project id but not the child
+   * For all three focus modes we have the project id but not the child
    * resource id directly; the router-side createProjectAction returns
    * the project so we navigate to the standalone child's URL via the
-   * project's id-to-resource lookup performed server-side (the focus
-   * pages resolve note/canvas by id).
+   * project's id-to-resource lookup performed server-side.
    *
    * The single-click "no modal" UX is intentional — every project comes
    * with a default name like "Untitled" and the user renames inline on
    * the resource page if they want.
    */
-  mode?: "notes" | "canvas" | "both";
+  mode?: "notes" | "canvas" | "composer" | "both";
 }
 
 const DEFAULT_NAME: Record<NonNullable<CreateProjectDialogProps["mode"]>, string> = {
   notes: "Untitled note",
   canvas: "Untitled canvas",
+  composer: "Untitled composition",
   both: "Untitled project",
 };
 
@@ -64,10 +65,8 @@ export function CreateProjectDialog({
       { name: defaultName },
       {
         onSuccess: async (project) => {
-          // For "notes" / "canvas" land-on-focus modes we need the child
-          // resource id, not the project id. The list endpoints for the
-          // project return both children — fetch them and route to the
-          // appropriate one.
+          // For focus modes we need the child resource id, not the
+          // project id. Look it up on the project we just created.
           if (mode === "notes" || mode === "canvas") {
             try {
               const { listProjectNotesAction } = await import(
@@ -101,6 +100,21 @@ export function CreateProjectDialog({
               }
             } catch {
               // Fall through to project view on any lookup failure.
+            }
+          }
+          if (mode === "composer") {
+            try {
+              const { getProjectCompositionAction } = await import(
+                "@/features/composer/actions/composers-actions"
+              );
+              const r = await getProjectCompositionAction(project.id);
+              if (r.success) {
+                router.push(`/composer/${r.data.id}`);
+                return;
+              }
+            } catch {
+              // Fall through to project view on any lookup failure —
+              // the composer pane there still opens the same thread.
             }
           }
           router.push(`/project/${project.id}`);
