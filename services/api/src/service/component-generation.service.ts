@@ -75,7 +75,7 @@ export class ComponentGenerationService {
     yield* this.llm.streamText({
       system: SYSTEM_PROMPT,
       user,
-      options: { maxTokens: 6000, temperature: 0.5 },
+      options: { maxTokens: 6000 },
     });
   }
 }

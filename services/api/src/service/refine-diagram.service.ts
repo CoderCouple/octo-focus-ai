@@ -91,7 +91,7 @@ export class RefineDiagramService {
     const raw = await this.llm.completeText({
       system: SYSTEM_PROMPT,
       user: userPrompt,
-      options: { temperature: 0.2, maxTokens: 2000 },
+      options: { maxTokens: 2000 },
     });
     return { dsl: stripFences(raw) };
   }

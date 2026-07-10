@@ -301,7 +301,7 @@ export class MeetingsService {
     const summary = await this.llm.completeText({
       system,
       user,
-      options: { maxTokens: 1600, temperature: 0.2 },
+      options: { maxTokens: 1600 },
     });
 
     const updated = await this.meetingsRepo.updateById(meetingId, { summary });
