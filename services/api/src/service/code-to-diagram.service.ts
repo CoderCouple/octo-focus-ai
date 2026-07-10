@@ -132,7 +132,7 @@ export class CodeToDiagramService {
     const raw = await this.llm.completeText({
       system: SYSTEM_PROMPT,
       user: userPrompt,
-      options: { temperature: 0.2, maxTokens: 1500 },
+      options: { maxTokens: 1500 },
     });
 
     const dsl = stripFences(raw);
@@ -150,7 +150,7 @@ export class CodeToDiagramService {
     for await (const chunk of this.llm.streamText({
       system: SYSTEM_PROMPT,
       user: userPrompt,
-      options: { temperature: 0.2, maxTokens: 1500 },
+      options: { maxTokens: 1500 },
     })) {
       yield chunk;
     }

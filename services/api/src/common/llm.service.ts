@@ -20,8 +20,6 @@ export interface CompletionOptions {
   model?: string;
   /** override the default max output tokens */
   maxTokens?: number;
-  /** temperature; defaults to 0 for deterministic structured output */
-  temperature?: number;
 }
 
 @Injectable()
@@ -52,10 +50,13 @@ export class LlmService {
     options?: CompletionOptions;
   }): Promise<string> {
     const { system, user, options } = opts;
+    // `temperature` is intentionally not sent — Anthropic returns
+    // "temperature is deprecated for this model" (400) on Opus 4.7+,
+    // and the default sampling behaviour is fine for every current
+    // call site.
     const res = await this.client().messages.create({
       model: options?.model ?? DEFAULT_MODEL,
       max_tokens: options?.maxTokens ?? DEFAULT_MAX_TOKENS,
-      temperature: options?.temperature ?? 0,
       system,
       messages: [{ role: "user", content: user }],
     });
@@ -83,10 +84,11 @@ export class LlmService {
     options?: CompletionOptions;
   }): AsyncGenerator<string, void, void> {
     const { system, user, options } = opts;
+    // See note in completeText — `temperature` is unsupported on the
+    // Opus 4.7+ default model.
     const stream = this.client().messages.stream({
       model: options?.model ?? DEFAULT_MODEL,
       max_tokens: options?.maxTokens ?? DEFAULT_MAX_TOKENS,
-      temperature: options?.temperature ?? 0,
       system,
       messages: [{ role: "user", content: user }],
     });
