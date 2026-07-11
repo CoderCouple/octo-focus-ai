@@ -149,15 +149,26 @@ export function MeetingsDemo() {
   );
 }
 
+const WAVE_HEIGHTS: number[] = (() => {
+  let s = 0x91d3;
+  const next = () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+  return Array.from({ length: 40 }, (_, i) =>
+    Math.round((20 + Math.sin(i * 0.6) * 12 + next() * 10) * 100) / 100,
+  );
+})();
+
 function Waveform() {
   return (
     <div className="flex flex-1 items-center gap-0.5">
-      {Array.from({ length: 40 }).map((_, i) => (
+      {WAVE_HEIGHTS.map((h, i) => (
         <span
           key={i}
           className="bg-foreground/70 w-0.5 rounded-full"
           style={{
-            height: `${20 + Math.sin(i * 0.6) * 12 + Math.random() * 10}%`,
+            height: `${h}%`,
             animation: `wave 1.2s ease-in-out ${i * 40}ms infinite alternate`,
           }}
         />
