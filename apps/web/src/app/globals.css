@@ -301,6 +301,18 @@ body {
   font-family: inherit !important;
 }
 
+/* Hide the browser's native scrollbar on surfaces that provide their
+   own scroll indicator (published notes have the right-edge bar-stack
+   scroll-spy). Scrolling still works via wheel / trackpad / keys.
+   PublishedNoteLayout toggles this class on <html> in a useEffect. */
+html.octo-hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / legacy Edge */
+}
+html.octo-hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Chromium + Safari */
+}
+
 /* Jump-to-target flash — added by left-engagement-rail's jumpTo helper
    when the reader clicks a highlight/remark in the popover. Ring + soft
    glow fade out over ~900ms so they can see where they landed. */

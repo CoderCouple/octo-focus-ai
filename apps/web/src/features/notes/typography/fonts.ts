@@ -153,12 +153,12 @@ export function lineHeightRatio(lh: NotesLineHeight): number {
 export function contentWidthRem(width: NotesContentWidth): number {
   switch (width) {
     case "narrow":
-      return 40;
+      return 44; // 704px — still tight for prose
     case "wide":
-      return 64;
+      return 80; // 1280px — laptop-wide, fills most viewports
     case "medium":
     default:
-      return 52;
+      return 60; // 960px — comfortable default
   }
 }
 

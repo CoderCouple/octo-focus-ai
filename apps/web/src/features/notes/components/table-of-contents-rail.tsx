@@ -35,6 +35,13 @@ interface TableOfContentsRailProps {
   onHoverChange?: (hovered: boolean) => void;
   /** Hide the rail when the doc has fewer than this many headings. Default 3. */
   minHeadings?: number;
+  /**
+   * `absolute` (default) pins the rail inside its positioned ancestor
+   *   — used by the editor where the notes pane owns the scroll.
+   * `fixed` pins it to the viewport's right edge — used by the
+   *   published reader where the window scrolls.
+   */
+  positioning?: "absolute" | "fixed";
 }
 
 interface HeadingEntry {
@@ -101,6 +108,7 @@ export function TableOfContentsRail({
   scrollRef,
   onHoverChange,
   minHeadings = 3,
+  positioning = "absolute",
 }: TableOfContentsRailProps) {
   const [headings, setHeadings] = useState<HeadingEntry[]>(() =>
     collectHeadings(editor.document as unknown[]),
@@ -189,13 +197,22 @@ export function TableOfContentsRail({
       aria-label="Table of contents"
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
-      className="absolute top-1/2 right-3 z-20 -translate-y-1/2"
+      className={cn(
+        "top-1/2 right-3 z-30 -translate-y-1/2",
+        positioning === "fixed" ? "fixed" : "absolute",
+      )}
     >
       {/*
+       * Two visual states share the same anchor:
+       *   - default:   compact — level bar + heading text, right-aligned
+       *   - expanded:  wider popover with more breathing room
+       * The bar prefix keeps the outline scannable even when text is long.
+       */}
+      {/*
        * Two states share the same anchor position:
-       *   - `expanded`: text menu, scrollable, right-aligned
-       *   - default:   thin bars
-       * We render one or the other so the layout collapses cleanly.
+       *   - default:   thin vertical bars on the right edge
+       *   - expanded:  text menu, scrollable, right-aligned
+       * Hovering the rail toggles state.
        */}
       {expanded ? (
         <div className="border-border bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 max-h-[70vh] w-56 origin-right overflow-y-auto rounded-md border py-1.5 shadow-md">
