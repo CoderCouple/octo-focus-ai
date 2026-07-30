@@ -59,6 +59,13 @@ export const pageHighlights = pgTable(
     startOffset: integer("start_offset").notNull(),
     endOffset: integer("end_offset").notNull(),
     quote: text("quote").notNull(),
+    /**
+     * Named palette entry the reader chose when creating the highlight.
+     * Client maps the name → CSS colour (see the highlight overlay). We
+     * store the name, not the hex, so the palette can be re-themed
+     * without a data migration. Defaults to "default" (subtle grey).
+     */
+    color: text("color").default("default").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({

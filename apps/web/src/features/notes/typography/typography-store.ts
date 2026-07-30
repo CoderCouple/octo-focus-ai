@@ -14,6 +14,7 @@
 
 import { create } from "zustand";
 import type { NotesFontFamily, NotesFontSize, NotesLineHeight } from "@octofocus/shared";
+import type { NotesContentWidth } from "./fonts";
 
 const STORAGE_KEY = "octo.notes.typography";
 
@@ -21,12 +22,14 @@ export interface NoteTypography {
   family: NotesFontFamily;
   size: NotesFontSize;
   lineHeight: NotesLineHeight;
+  width: NotesContentWidth;
 }
 
 interface TypographyStore extends NoteTypography {
   setFamily: (family: NotesFontFamily) => void;
   setSize: (size: NotesFontSize) => void;
   setLineHeight: (lh: NotesLineHeight) => void;
+  setWidth: (w: NotesContentWidth) => void;
   hydrate: (partial: Partial<NoteTypography>) => void;
 }
 
@@ -34,6 +37,7 @@ const DEFAULTS: NoteTypography = {
   family: "inter",
   size: "md",
   lineHeight: "normal",
+  width: "medium",
 };
 
 function readLocal(): Partial<NoteTypography> | null {
@@ -71,6 +75,10 @@ export const useTypographyStore = create<TypographyStore>((set, get) => ({
     set({ lineHeight });
     writeLocal({ ...get(), lineHeight });
   },
+  setWidth: (width) => {
+    set({ width });
+    writeLocal({ ...get(), width });
+  },
   hydrate: (partial) => {
     // Only overwrite fields that are actually present on the payload —
     // preserves any explicit user override made before hydration lands.
@@ -78,6 +86,7 @@ export const useTypographyStore = create<TypographyStore>((set, get) => ({
     if (partial.family) clean.family = partial.family;
     if (partial.size) clean.size = partial.size;
     if (partial.lineHeight) clean.lineHeight = partial.lineHeight;
+    if (partial.width) clean.width = partial.width;
     set(clean);
   },
 }));

@@ -31,8 +31,14 @@ export const pages = pgTable(
      * engagement service on write; a periodic reconciliation job can
      * re-derive them from the source-of-truth tables if drift is
      * ever observed. Cheap read → no COUNT(*) on every page load.
+     *
+     * `applauseCount` is the NET (upvotes − downvotes) retained for
+     * back-compat with pre-split UIs. `upvoteCount` and `downvoteCount`
+     * are the split totals the redesign renders under the ▲ / ▼ arrows.
      */
     applauseCount: integer("applause_count").default(0).notNull(),
+    upvoteCount: integer("upvote_count").default(0).notNull(),
+    downvoteCount: integer("downvote_count").default(0).notNull(),
     highlightCount: integer("highlight_count").default(0).notNull(),
     commentCount: integer("comment_count").default(0).notNull(),
     viewCount: integer("view_count").default(0).notNull(),

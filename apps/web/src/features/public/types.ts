@@ -23,6 +23,8 @@ export interface PageData {
   lastPublishedAt: string | null;
   settings: { font?: "sans" | "serif" | "mono"; lineWidth?: string };
   applauseCount: number;
+  upvoteCount: number;
+  downvoteCount: number;
   highlightCount: number;
   commentCount: number;
   viewCount: number;
