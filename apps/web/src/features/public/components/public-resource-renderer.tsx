@@ -5,11 +5,14 @@
  *             publishing a project surfaces real content, not just metadata.
  *             Falls back to header-only when the project has no pages or
  *             canvases yet.
- *   page    → BlockNote in editable=false mode with the same custom schema
- *             (Mermaid block etc.) the editor uses
+ *   page    → new PublishedNoteLayout — full reader with left engagement
+ *             rail (upvote/downvote/highlight/share), right scroll-spy
+ *             TOC, floating typography picker, scroll-progress hairline,
+ *             comments, author card and tall marketing footer.
  *   canvas  → tldraw with hideUi + isReadonly + zoomToFit
  */
 import { FileCode } from "lucide-react";
+import { PublishedNoteLayout } from "@/features/notes/published/published-note-layout";
 import type { PublicResource } from "../types";
 import { CanvasReadOnly } from "./canvas-readonly";
 import { NotesReadOnly } from "./notes-readonly";
@@ -31,21 +34,8 @@ function RawLink({ workspaceSlug, slug }: { workspaceSlug: string; slug: string 
 
 export function PublicResourceRenderer({ resource }: { resource: PublicResource }) {
   if (resource.kind === "page") {
-    const font = resource.data.settings?.font ?? "sans";
-    const fontClass =
-      font === "serif" ? "font-serif" : font === "mono" ? "font-mono" : "font-sans";
     return (
-      <article className={`mx-auto flex h-[calc(100svh-3rem)] max-w-4xl flex-col ${fontClass}`}>
-        <header className="flex items-start justify-between gap-4 px-8 pt-10 pb-4">
-          <h1 className="text-foreground text-3xl font-semibold tracking-tight md:text-4xl">
-            {resource.data.title}
-          </h1>
-          <RawLink workspaceSlug={resource.workspaceSlug} slug={resource.data.publicSlug} />
-        </header>
-        <div className="flex-1 overflow-hidden px-2 pb-4">
-          <NotesReadOnly initialContent={resource.data.document} />
-        </div>
-      </article>
+      <PublishedNoteLayout page={resource.data} workspaceSlug={resource.workspaceSlug} />
     );
   }
   if (resource.kind === "canvas") {
