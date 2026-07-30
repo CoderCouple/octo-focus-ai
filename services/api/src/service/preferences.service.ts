@@ -23,8 +23,28 @@ export class PreferencesService {
 
   async update(userId: string, patch: UserPreferenceUpdate): Promise<UserPreference> {
     await this.getOrCreate(userId);
+    // Keep the legacy sans/serif/mono field in sync with the richer
+    // font-family choice so any older reader still resolves the correct
+    // family (see the `@deprecated` block on the schema).
+    const serifChoices = new Set(["fraunces", "instrument-serif", "georgia"]);
+    const derivedLegacyFont =
+      patch.notesFontFamily !== undefined
+        ? serifChoices.has(patch.notesFontFamily)
+          ? ("serif" as const)
+          : ("sans" as const)
+        : undefined;
+
     const row = await this.prefsRepo.updateByUserId(userId, {
-      ...(patch.defaultNotesFont !== undefined ? { defaultNotesFont: patch.defaultNotesFont } : {}),
+      ...(patch.defaultNotesFont !== undefined
+        ? { defaultNotesFont: patch.defaultNotesFont }
+        : derivedLegacyFont !== undefined
+          ? { defaultNotesFont: derivedLegacyFont }
+          : {}),
+      ...(patch.notesFontFamily !== undefined
+        ? { notesFontFamily: patch.notesFontFamily }
+        : {}),
+      ...(patch.notesFontSize !== undefined ? { notesFontSize: patch.notesFontSize } : {}),
+      ...(patch.notesLineHeight !== undefined ? { notesLineHeight: patch.notesLineHeight } : {}),
       ...(patch.theme !== undefined ? { theme: patch.theme } : {}),
       ...(patch.sendNotificationEmails !== undefined
         ? { sendNotificationEmails: patch.sendNotificationEmails }

@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { createClient } from "@supabase/supabase-js";
+import { OptionalSupabaseAuthGuard } from "./optional-supabase-auth.guard";
 import { SupabaseAuthGuard } from "./supabase-auth.guard";
 import { SUPABASE_CLIENT } from "./supabase.tokens";
 
@@ -22,7 +23,8 @@ import { SUPABASE_CLIENT } from "./supabase.tokens";
       },
     },
     SupabaseAuthGuard,
+    OptionalSupabaseAuthGuard,
   ],
-  exports: [SUPABASE_CLIENT, SupabaseAuthGuard],
+  exports: [SUPABASE_CLIENT, SupabaseAuthGuard, OptionalSupabaseAuthGuard],
 })
 export class AuthModule {}
