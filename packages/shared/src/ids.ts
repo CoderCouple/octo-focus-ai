@@ -41,6 +41,8 @@ export const ID_PREFIXES = {
   transformationTemplate: "xtp",
   transformation: "xfm",
   transformationEvent: "xev",
+  pageHighlight: "hlt",
+  pageComment: "cmt",
 } as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];
