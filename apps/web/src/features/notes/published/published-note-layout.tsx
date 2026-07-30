@@ -38,7 +38,6 @@ import { ArticleBottomBar, MinimalPageFooter } from "./published-footer";
 import { PublishedHeader } from "./published-header";
 import { RemarkOverlay } from "./remark-overlay";
 import { RemarkPopover } from "./remark-popover";
-import { RightTocRail } from "./right-toc-rail";
 import { ScrollProgressBar } from "./scroll-progress-bar";
 
 interface PublishedNoteLayoutProps {
@@ -135,11 +134,19 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
 
   const articleRef = useRef<HTMLElement | null>(null);
 
+  // The right-rail bar-stack is our scroll indicator on this surface,
+  // so hide the browser's native scrollbar while the reader is mounted.
+  useEffect(() => {
+    const cls = "octo-hide-scrollbar";
+    document.documentElement.classList.add(cls);
+    return () => document.documentElement.classList.remove(cls);
+  }, []);
+
   const sections = useMemo(() => collectSections(page.document), [page.document]);
   const readingMinutes = useMemo(() => computeReadingMinutes(page.contentMd), [page.contentMd]);
 
   const kicker = useMemo(() => {
-    const parts: string[] = ["Research"];
+    const parts: string[] = [];
     const dt = page.publishedAt ? new Date(page.publishedAt) : null;
     if (dt) {
       parts.push(
@@ -164,7 +171,7 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
           public layout header (see `_components/public-header-actions.tsx`)
           so they don't overlap. Nothing floats here anymore. */}
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 pt-12 md:grid-cols-[3rem_minmax(0,1fr)] md:px-10 lg:grid-cols-[3rem_minmax(0,1fr)_16rem]">
+      <div className="mx-auto grid max-w-[90rem] gap-8 px-6 pt-12 md:grid-cols-[3rem_minmax(0,1fr)] md:px-10">
         {/* Left rail — sticky, engagement affordances. */}
         <LeftEngagementRail
           pageId={page.id}
@@ -223,13 +230,11 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
             currentUserId={viewer?.id ?? null}
           />
         </article>
-
-        {/* Right rail — sticky TOC, hidden on md and below. */}
-        <RightTocRail
-          sections={sections}
-          footnote="Select any passage to highlight it — highlights are public and counted."
-        />
       </div>
+
+      {/* The scroll-spy TOC (TableOfContentsRail) is rendered by
+          NotesReadOnly in embedded mode — positioned:fixed on the
+          viewport's right edge, where the browser scrollbar sat. */}
 
       {/* Highlights UX — read-time overlay + selection-driven creator.
           Both scope to the article ref so they never trigger on the

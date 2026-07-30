@@ -37,10 +37,20 @@ export function NotesReadOnlyImpl({ initialContent, embedded = false }: NotesRea
 
   if (embedded) {
     // No inner scroll container — the parent (PublishedNoteLayout) owns
-    // window-level scroll, so ScrollProgressBar and the right-rail
-    // scroll-spy can observe the same viewport as the reader.
+    // window-level scroll, so the scroll-progress hairline and the
+    // scroll-spy TOC can observe the same viewport as the reader.
+    // The rail uses `positioning="fixed"` so it pins to the viewport
+    // edge (where the browser scrollbar would sit) instead of the
+    // article container.
     return (
-      <BlockNoteView editor={editor} editable={false} slashMenu={false} sideMenu={false} />
+      <>
+        <BlockNoteView editor={editor} editable={false} slashMenu={false} sideMenu={false} />
+        <TableOfContentsRail
+          editor={editor as never}
+          positioning="fixed"
+          minHeadings={1}
+        />
+      </>
     );
   }
 
