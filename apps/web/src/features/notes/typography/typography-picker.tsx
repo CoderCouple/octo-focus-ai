@@ -15,10 +15,12 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
+  CONTENT_WIDTH_LABELS,
   FONT_FAMILY_LABELS,
   FONT_SIZE_LABELS,
   LINE_HEIGHT_LABELS,
   fontFamilyStack,
+  type NotesContentWidth,
 } from "./fonts";
 import { useTypographyStore } from "./typography-store";
 
@@ -34,14 +36,21 @@ export interface TypographyPickerProps {
 }
 
 const FAMILIES: NotesFontFamily[] = [
+  // Serif
   "fraunces",
   "instrument-serif",
   "georgia",
+  "newsreader",
+  // Sans
   "inter",
   "geist",
+  "system",
+  // Mono
+  "ia-writer-mono",
 ];
 const SIZES: NotesFontSize[] = ["sm", "md", "lg", "xl"];
 const LINE_HEIGHTS: NotesLineHeight[] = ["compact", "normal", "relaxed"];
+const WIDTHS: NotesContentWidth[] = ["narrow", "medium", "wide"];
 
 export function TypographyPicker({
   onPersist,
@@ -50,9 +59,11 @@ export function TypographyPicker({
   const family = useTypographyStore((s) => s.family);
   const size = useTypographyStore((s) => s.size);
   const lineHeight = useTypographyStore((s) => s.lineHeight);
+  const width = useTypographyStore((s) => s.width);
   const setFamily = useTypographyStore((s) => s.setFamily);
   const setSize = useTypographyStore((s) => s.setSize);
   const setLineHeight = useTypographyStore((s) => s.setLineHeight);
+  const setWidth = useTypographyStore((s) => s.setWidth);
 
   const pendingRef = useRef<{
     notesFontFamily?: NotesFontFamily;
@@ -167,6 +178,29 @@ export function TypographyPicker({
                 aria-pressed={lineHeight === lh}
               >
                 {LINE_HEIGHT_LABELS[lh]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-muted-foreground text-[10px] font-medium uppercase tracking-wider">
+            Width
+          </Label>
+          <div className="flex gap-1">
+            {WIDTHS.map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => setWidth(w)}
+                className={`flex-1 rounded border px-2 py-1 text-xs capitalize transition ${
+                  width === w
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:bg-accent"
+                }`}
+                aria-pressed={width === w}
+              >
+                {CONTENT_WIDTH_LABELS[w]}
               </button>
             ))}
           </div>

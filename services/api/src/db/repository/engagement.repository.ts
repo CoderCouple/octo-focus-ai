@@ -12,6 +12,10 @@ export interface CommentRow {
   userId: string;
   parentId: string | null;
   body: string;
+  anchorBlockId: string | null;
+  anchorStartOffset: number | null;
+  anchorEndOffset: number | null;
+  anchorQuote: string | null;
   createdAt: Date;
   editedAt: Date | null;
   deletedAt: Date | null;
@@ -46,7 +50,13 @@ export class EngagementRepository {
         await tx.insert(pageVotes).values({ pageId, userId, value });
         await tx
           .update(pages)
-          .set({ applauseCount: sql`${pages.applauseCount} + ${value}` })
+          .set({
+            applauseCount: sql`${pages.applauseCount} + ${value}`,
+            upvoteCount:
+              value === 1 ? sql`${pages.upvoteCount} + 1` : sql`${pages.upvoteCount}`,
+            downvoteCount:
+              value === -1 ? sql`${pages.downvoteCount} + 1` : sql`${pages.downvoteCount}`,
+          })
           .where(eq(pages.id, pageId));
         return;
       }
@@ -55,10 +65,24 @@ export class EngagementRepository {
         .update(pageVotes)
         .set({ value, updatedAt: new Date() })
         .where(and(eq(pageVotes.pageId, pageId), eq(pageVotes.userId, userId)));
-      const delta = value - prev.value; // flip sign, e.g. -1 → +1 = +2
+      // Flip: subtract 1 from prev bucket, add 1 to new bucket. Guard
+      // the subtraction with greatest(x, 0) — pre-migration rows have
+      // vote history in `page_votes` but 0 cached counters, so a naive
+      // subtract can go negative until the backfill script has run.
+      const delta = value - prev.value; // -1→+1 = +2, +1→-1 = -2
       await tx
         .update(pages)
-        .set({ applauseCount: sql`${pages.applauseCount} + ${delta}` })
+        .set({
+          applauseCount: sql`${pages.applauseCount} + ${delta}`,
+          upvoteCount:
+            prev.value === 1
+              ? sql`greatest(${pages.upvoteCount} - 1, 0)`
+              : sql`${pages.upvoteCount} + 1`,
+          downvoteCount:
+            prev.value === -1
+              ? sql`greatest(${pages.downvoteCount} - 1, 0)`
+              : sql`${pages.downvoteCount} + 1`,
+        })
         .where(eq(pages.id, pageId));
     });
   }
@@ -77,7 +101,17 @@ export class EngagementRepository {
         .where(and(eq(pageVotes.pageId, pageId), eq(pageVotes.userId, userId)));
       await tx
         .update(pages)
-        .set({ applauseCount: sql`${pages.applauseCount} - ${prev.value}` })
+        .set({
+          applauseCount: sql`${pages.applauseCount} - ${prev.value}`,
+          upvoteCount:
+            prev.value === 1
+              ? sql`greatest(${pages.upvoteCount} - 1, 0)`
+              : sql`${pages.upvoteCount}`,
+          downvoteCount:
+            prev.value === -1
+              ? sql`greatest(${pages.downvoteCount} - 1, 0)`
+              : sql`${pages.downvoteCount}`,
+        })
         .where(eq(pages.id, pageId));
     });
   }
@@ -99,6 +133,7 @@ export class EngagementRepository {
     startOffset: number;
     endOffset: number;
     quote: string;
+    color: string;
   }) {
     return this.db.transaction(async (tx) => {
       const [row] = await tx.insert(pageHighlights).values(input).returning();
@@ -139,6 +174,10 @@ export class EngagementRepository {
         userId: pageComments.userId,
         parentId: pageComments.parentId,
         body: pageComments.body,
+        anchorBlockId: pageComments.anchorBlockId,
+        anchorStartOffset: pageComments.anchorStartOffset,
+        anchorEndOffset: pageComments.anchorEndOffset,
+        anchorQuote: pageComments.anchorQuote,
         createdAt: pageComments.createdAt,
         editedAt: pageComments.editedAt,
         deletedAt: pageComments.deletedAt,
@@ -156,6 +195,12 @@ export class EngagementRepository {
     userId: string;
     parentId: string | null;
     body: string;
+    anchor: {
+      blockId: string;
+      startOffset: number;
+      endOffset: number;
+      quote: string;
+    } | null;
   }): Promise<CommentRow> {
     return this.db.transaction(async (tx) => {
       const [row] = await tx
@@ -165,6 +210,10 @@ export class EngagementRepository {
           userId: input.userId,
           parentId: input.parentId,
           body: input.body,
+          anchorBlockId: input.anchor?.blockId ?? null,
+          anchorStartOffset: input.anchor?.startOffset ?? null,
+          anchorEndOffset: input.anchor?.endOffset ?? null,
+          anchorQuote: input.anchor?.quote ?? null,
         })
         .returning();
       await tx

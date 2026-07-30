@@ -465,11 +465,17 @@ export type CanvasAssetCreate = z.infer<typeof CanvasAssetCreateSchema>;
 export type CanvasAsset = z.infer<typeof CanvasAssetSchema>;
 
 export const NotesFontFamilySchema = z.enum([
+  // Serif
   "fraunces",
   "instrument-serif",
   "georgia",
+  "newsreader",
+  // Sans
   "inter",
   "geist",
+  "system",
+  // Mono
+  "ia-writer-mono",
 ]);
 export const NotesFontSizeSchema = z.enum(["sm", "md", "lg", "xl"]);
 export const NotesLineHeightSchema = z.enum(["compact", "normal", "relaxed"]);
@@ -594,7 +600,12 @@ export const PageVoteInputSchema = z.object({
 });
 
 export const PageEngagementSummarySchema = z.object({
+  /** Net (upvotes − downvotes). Kept for back-compat with pre-split UIs. */
   applauseCount: z.number().int(),
+  /** Total upvotes. Rendered next to the ▲ thumb in the left rail. */
+  upvoteCount: z.number().int(),
+  /** Total downvotes. Rendered next to the ▼ thumb in the left rail. */
+  downvoteCount: z.number().int(),
   highlightCount: z.number().int(),
   commentCount: z.number().int(),
   viewCount: z.number().int(),
@@ -602,11 +613,26 @@ export const PageEngagementSummarySchema = z.object({
   currentUserVote: VoteValueSchema.nullable(),
 });
 
+/**
+ * Palette entry the reader picks when creating a highlight. Names are
+ * stable — the client maps name → CSS colour so the palette can be
+ * re-themed without a data migration.
+ */
+export const HighlightColorSchema = z.enum([
+  "default",
+  "yellow",
+  "green",
+  "blue",
+  "pink",
+]);
+export type HighlightColor = z.infer<typeof HighlightColorSchema>;
+
 export const HighlightCreateSchema = z.object({
   blockId: z.string().min(1).max(120),
   startOffset: z.number().int().min(0),
   endOffset: z.number().int().min(1),
   quote: z.string().min(1).max(2000),
+  color: HighlightColorSchema.default("default"),
 });
 
 export const HighlightSchema = z.object({
@@ -617,12 +643,29 @@ export const HighlightSchema = z.object({
   startOffset: z.number().int(),
   endOffset: z.number().int(),
   quote: z.string(),
+  color: HighlightColorSchema,
   createdAt: z.string(),
 });
+
+/**
+ * Optional anchor — when all four fields are set, the comment is a
+ * "remark" attached to a specific text passage inside the article
+ * (Google Docs style). When null, it's a top-level response.
+ * A single table + endpoint handles both; the reader UI branches on
+ * whether the anchor fields are populated.
+ */
+export const CommentAnchorSchema = z.object({
+  blockId: z.string().min(1).max(120),
+  startOffset: z.number().int().min(0),
+  endOffset: z.number().int().min(1),
+  quote: z.string().min(1).max(2000),
+});
+export type CommentAnchor = z.infer<typeof CommentAnchorSchema>;
 
 export const CommentCreateSchema = z.object({
   body: z.string().min(1).max(4000),
   parentId: PageCommentIdSchema.optional(),
+  anchor: CommentAnchorSchema.optional(),
 });
 
 export const CommentUpdateSchema = z.object({
@@ -637,6 +680,7 @@ export const CommentSchema: z.ZodType<{
   authorAvatarUrl: string | null;
   parentId: string | null;
   body: string;
+  anchor: CommentAnchor | null;
   createdAt: string;
   editedAt: string | null;
   deletedAt: string | null;
@@ -650,6 +694,7 @@ export const CommentSchema: z.ZodType<{
     authorAvatarUrl: z.string().nullable(),
     parentId: PageCommentIdSchema.nullable(),
     body: z.string(),
+    anchor: CommentAnchorSchema.nullable(),
     createdAt: z.string(),
     editedAt: z.string().nullable(),
     deletedAt: z.string().nullable(),

@@ -14,6 +14,7 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import {
+  contentWidthRem,
   fontFamilyStack,
   fontSizePx,
   lineHeightRatio,
@@ -22,12 +23,17 @@ import { useTypographyStore, type NoteTypography } from "./typography-store";
 
 export interface NoteTypographyResolved extends NoteTypography {
   style: CSSProperties;
+  /** Numeric max-width in rem for the article column. */
+  widthRem: number;
 }
 
 export function useNoteTypography(): NoteTypographyResolved {
   const family = useTypographyStore((s) => s.family);
   const size = useTypographyStore((s) => s.size);
   const lineHeight = useTypographyStore((s) => s.lineHeight);
+  const width = useTypographyStore((s) => s.width);
+
+  const widthRem = contentWidthRem(width);
 
   const style = useMemo<CSSProperties>(
     () => ({
@@ -37,12 +43,14 @@ export function useNoteTypography(): NoteTypographyResolved {
       ["--font-reader-family" as string]: fontFamilyStack(family),
       ["--font-reader-size" as string]: `${fontSizePx(size)}px`,
       ["--font-reader-line-height" as string]: String(lineHeightRatio(lineHeight)),
+      ["--reader-content-width" as string]: `${widthRem}rem`,
       fontFamily: `var(--font-reader-family)`,
       fontSize: `var(--font-reader-size)`,
       lineHeight: `var(--font-reader-line-height)`,
+      maxWidth: `var(--reader-content-width)`,
     }),
-    [family, size, lineHeight],
+    [family, size, lineHeight, widthRem],
   );
 
-  return { family, size, lineHeight, style };
+  return { family, size, lineHeight, width, widthRem, style };
 }

@@ -38,6 +38,24 @@ function extractText(content: unknown): string {
 }
 
 /**
+ * Extract the underlying block array from whatever shape the page's
+ * `document` field is stored in. BlockNote round-trips as
+ * `{ blocks: [...] }` for read-only wrappers, but older rows are the
+ * bare array. Handle both.
+ */
+function toBlockArray(document: unknown): unknown[] {
+  if (Array.isArray(document)) return document;
+  if (
+    document &&
+    typeof document === "object" &&
+    Array.isArray((document as { blocks?: unknown }).blocks)
+  ) {
+    return (document as { blocks: unknown[] }).blocks;
+  }
+  return [];
+}
+
+/**
  * Walk a BlockNote document (`document` field on a page) and return the
  * heading tree flattened. Only H1–H3 are surfaced.
  */
@@ -61,7 +79,7 @@ export function collectSections(document: unknown): SectionEntry[] {
       if (Array.isArray(b.children) && b.children.length > 0) walk(b.children);
     }
   };
-  if (Array.isArray(document)) walk(document);
+  walk(toBlockArray(document));
   return out;
 }
 
@@ -80,7 +98,7 @@ function countBlocksByType(document: unknown, type: string): number {
       if (Array.isArray(b.children) && b.children.length > 0) walk(b.children);
     }
   };
-  if (Array.isArray(document)) walk(document);
+  walk(toBlockArray(document));
   return n;
 }
 

@@ -7,7 +7,6 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconDotsVertical,
 } from "@tabler/icons-react";
 import {
   flexRender,
@@ -19,13 +18,14 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { LayoutGrid, Loader2, Mic, Plus, Rows3 } from "lucide-react";
+import { ArrowUpRight, BarChart3, LayoutGrid, Loader2, Mic, Plus, Rows3, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EVENTS } from "@/lib/analytics/events";
 import { track } from "@/lib/analytics/posthog";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { OwnerCell } from "@/components/owner-cell";
 import { ReviewersCell } from "@/components/reviewers-cell";
 import { VisibilityBadge } from "@/components/visibility-badge";
@@ -63,6 +63,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { GenericAnalyticsSheet } from "@/components/analytics-sheet";
 import { MeetingsGrid } from "./meetings-grid";
 import { useCreateMeeting, useDeleteMeeting, useRenameMeeting, useWorkspaceMeetings } from "../hooks/use-meetings";
 import { formatDuration } from "../lib/format-duration";
@@ -94,6 +101,8 @@ export function MeetingsTable({
   const rename = useRenameMeeting(workspaceId);
   const remove = useDeleteMeeting(workspaceId);
   const [renameTarget, setRenameTarget] = useState<WorkspaceMeetingSummary | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceMeetingSummary | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] = useState<WorkspaceMeetingSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
   const [view, setView] = useState<"table" | "cards">("table");
@@ -176,50 +185,61 @@ export function MeetingsTable({
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground size-7">
-                  <IconDotsVertical className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-36">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setRenameTarget(row.original);
-                    setDraft(row.original.title);
-                  }}
-                >
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={`/workspace/meetings/${row.original.id}`}
-                    onClick={() =>
-                      track(EVENTS.MEETINGS_OPEN, {
-                        meeting_id: row.original.id,
-                        from: "table_menu",
-                      })
-                    }
+          <div className="flex items-center justify-end gap-0.5">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
                   >
-                    Open
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    remove.mutate(row.original.id, {
-                      onSuccess: () => toast.success("Meeting deleted"),
-                      onError: (e) => toast.error(e.message),
-                    });
-                  }}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <Link
+                      href={`/workspace/meetings/${row.original.id}`}
+                      aria-label="Open"
+                      onClick={() =>
+                        track(EVENTS.MEETINGS_OPEN, {
+                          meeting_id: row.original.id,
+                          from: "table_icon",
+                        })
+                      }
+                    >
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() => setAnalyticsTarget(row.original)}
+                    aria-label="Analytics"
+                  >
+                    <BarChart3 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Analytics</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive size-7"
+                    onClick={() => setDeleteTarget(row.original)}
+                    aria-label="Delete"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Delete</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ),
       },
@@ -457,6 +477,52 @@ export function MeetingsTable({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmActionDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={
+          deleteTarget ? `Delete meeting "${deleteTarget.title}"?` : "Delete meeting?"
+        }
+        description="The meeting, its recording, and its transcript are removed. This action can't be undone."
+        actionLabel="Delete meeting"
+        typeToConfirm={
+          deleteTarget ? { value: deleteTarget.title, label: "meeting title" } : undefined
+        }
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          return new Promise<void>((resolve) => {
+            remove.mutate(deleteTarget.id, {
+              onSuccess: () => {
+                toast.success("Meeting deleted");
+                resolve();
+              },
+              onError: (e) => {
+                toast.error(e.message);
+                resolve();
+              },
+            });
+          });
+        }}
+      />
+      <GenericAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        resource={
+          analyticsTarget
+            ? {
+                id: analyticsTarget.id,
+                title: analyticsTarget.title,
+                visibility: analyticsTarget.visibility ?? null,
+                publicSlug: analyticsTarget.publicSlug ?? null,
+                createdAt: analyticsTarget.createdAt,
+                updatedAt: analyticsTarget.updatedAt,
+              }
+            : null
+        }
+        kindLabel="meeting"
+        publicPrefix="/p"
+      />
     </div>
   );
 }

@@ -7,8 +7,8 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconDotsVertical,
 } from "@tabler/icons-react";
+import { ArrowUpRight, BarChart3, Trash2 } from "lucide-react";
 import {
   flexRender,
   getCoreRowModel,
@@ -65,6 +65,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { GenericAnalyticsSheet } from "@/components/analytics-sheet";
 import { useDeleteCanvas, useRenameCanvas, useWorkspaceCanvases } from "../hooks/use-canvases";
 import { canvasStatusLabel } from "../lib/derive-canvas-stats";
 import type { WorkspaceCanvasSummary } from "../types";
@@ -100,6 +107,7 @@ export function CanvasesTable({
   const remove = useDeleteCanvas(workspaceId);
   const [renameTarget, setRenameTarget] = useState<WorkspaceCanvasSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceCanvasSummary | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] = useState<WorkspaceCanvasSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
@@ -184,45 +192,61 @@ export function CanvasesTable({
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground size-7">
-                  <IconDotsVertical className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-36">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setRenameTarget(row.original);
-                    setDraft(row.original.title);
-                  }}
-                >
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={`/canvas/${row.original.id}`}
-                    onClick={() =>
-                      track(EVENTS.CANVAS_OPEN, {
-                        canvas_id: row.original.id,
-                        from: "table_menu",
-                      })
-                    }
+          <div className="flex items-center justify-end gap-0.5">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
                   >
-                    Open
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDeleteTarget(row.original)}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <Link
+                      href={`/canvas/${row.original.id}`}
+                      aria-label="Open"
+                      onClick={() =>
+                        track(EVENTS.CANVAS_OPEN, {
+                          canvas_id: row.original.id,
+                          from: "table_icon",
+                        })
+                      }
+                    >
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() => setAnalyticsTarget(row.original)}
+                    aria-label="Analytics"
+                  >
+                    <BarChart3 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Analytics</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive size-7"
+                    onClick={() => setDeleteTarget(row.original)}
+                    aria-label="Delete"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Delete</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ),
       },
@@ -486,6 +510,24 @@ export function CanvasesTable({
             });
           });
         }}
+      />
+      <GenericAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        resource={
+          analyticsTarget
+            ? {
+                id: analyticsTarget.id,
+                title: analyticsTarget.title,
+                visibility: analyticsTarget.visibility ?? null,
+                publicSlug: analyticsTarget.publicSlug ?? null,
+                createdAt: analyticsTarget.createdAt,
+                updatedAt: analyticsTarget.updatedAt,
+              }
+            : null
+        }
+        kindLabel="canvas"
+        publicPrefix="/p"
       />
     </div>
   );

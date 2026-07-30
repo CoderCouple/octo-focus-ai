@@ -286,6 +286,39 @@ body {
   font-family: var(--font-mono) !important;
 }
 
+/* Reader typography — the published-note layout tags its <article> with
+   .reader-typography and provides --font-reader-* via inline style. We
+   pipe those into BlockNote's own container so the body inherits the
+   picker's family/size/line-height. Only font-family cascades to every
+   descendant; size + line-height live on the container so BlockNote's
+   relative heading scale stays intact. */
+.reader-typography .bn-container {
+  font-family: var(--font-reader-family) !important;
+  font-size: var(--font-reader-size) !important;
+  line-height: var(--font-reader-line-height) !important;
+}
+.reader-typography .bn-container * {
+  font-family: inherit !important;
+}
+
+/* Jump-to-target flash — added by left-engagement-rail's jumpTo helper
+   when the reader clicks a highlight/remark in the popover. Ring + soft
+   glow fade out over ~900ms so they can see where they landed. */
+.octo-jump-flash {
+  animation: octo-jump-flash 900ms ease-out forwards;
+  border-radius: 3px;
+}
+@keyframes octo-jump-flash {
+  0% {
+    box-shadow: 0 0 0 4px var(--ring), 0 0 0 8px hsl(0 0% 50% / 0.15);
+    background-color: hsl(0 0% 50% / 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
+    background-color: transparent;
+  }
+}
+
 /* Align tldraw's canvas paper with our monochrome card/background tokens
    so the canvas pane and notes pane don't have a visible seam.
    Need !important because tldraw's CSS is loaded after globals.css and wins

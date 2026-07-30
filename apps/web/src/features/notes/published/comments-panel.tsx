@@ -52,7 +52,11 @@ export function CommentsPanel({
   const reload = useCallback(async () => {
     try {
       const rows = await listCommentsApi(pageId);
-      setComments(rows);
+      // Only surface page-level responses here. Anchored remarks live
+      // inline in the article via RemarkOverlay + the left-rail remarks
+      // popover, so they shouldn't clutter the bottom thread.
+      const pageLevel = rows.filter((c) => !c.anchor);
+      setComments(pageLevel);
     } catch {
       setComments([]);
     }

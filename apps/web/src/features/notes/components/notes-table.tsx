@@ -9,6 +9,7 @@ import {
   IconChevronsRight,
   IconDotsVertical,
 } from "@tabler/icons-react";
+import { ArrowUpRight, BarChart3, Trash2 } from "lucide-react";
 import {
   flexRender,
   getCoreRowModel,
@@ -65,9 +66,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useDeleteNote, useRenameNote, useWorkspaceNotes } from "../hooks/use-notes";
 import { noteStatusLabel } from "../lib/derive-notes-stats";
 import type { WorkspacePageSummary } from "../types";
+import { NoteAnalyticsSheet } from "./note-analytics-sheet";
 
 type StatusFilter = "all" | "draft" | "published";
 type SortKey = "updated-desc" | "updated-asc" | "title-asc" | "title-desc";
@@ -101,6 +109,7 @@ export function NotesTable({
   const [renameTarget, setRenameTarget] = useState<WorkspacePageSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<WorkspacePageSummary | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] = useState<WorkspacePageSummary | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
   const sorting = useMemo(
@@ -184,45 +193,61 @@ export function NotesTable({
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground size-7">
-                  <IconDotsVertical className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-36">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setRenameTarget(row.original);
-                    setDraft(row.original.title);
-                  }}
-                >
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={`/note/${row.original.id}`}
-                    onClick={() =>
-                      track(EVENTS.NOTES_OPEN, {
-                        note_id: row.original.id,
-                        from: "table_menu",
-                      })
-                    }
+          <div className="flex items-center justify-end gap-0.5">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
                   >
-                    Open
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDeleteTarget(row.original)}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <Link
+                      href={`/note/${row.original.id}`}
+                      aria-label="Open"
+                      onClick={() =>
+                        track(EVENTS.NOTES_OPEN, {
+                          note_id: row.original.id,
+                          from: "table_icon",
+                        })
+                      }
+                    >
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() => setAnalyticsTarget(row.original)}
+                    aria-label="Analytics"
+                  >
+                    <BarChart3 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Analytics</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive size-7"
+                    onClick={() => setDeleteTarget(row.original)}
+                    aria-label="Delete"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Delete</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ),
       },
@@ -482,6 +507,11 @@ export function NotesTable({
             });
           });
         }}
+      />
+      <NoteAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        note={analyticsTarget}
       />
     </div>
   );

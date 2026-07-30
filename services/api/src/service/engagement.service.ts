@@ -11,6 +11,7 @@ import type {
   CommentCreate,
   CommentUpdate,
   Highlight,
+  HighlightColor,
   HighlightCreate,
   PageEngagementSummary,
   VoteValue,
@@ -38,6 +39,8 @@ export class EngagementService {
     }
     return {
       applauseCount: page.applauseCount,
+      upvoteCount: page.upvoteCount,
+      downvoteCount: page.downvoteCount,
       highlightCount: page.highlightCount,
       commentCount: page.commentCount,
       viewCount: page.viewCount,
@@ -80,6 +83,7 @@ export class EngagementService {
       startOffset: r.startOffset,
       endOffset: r.endOffset,
       quote: r.quote,
+      color: r.color as HighlightColor,
       createdAt: r.createdAt.toISOString(),
     }));
   }
@@ -96,7 +100,15 @@ export class EngagementService {
     if (input.endOffset <= input.startOffset) {
       throw BadRequest("Highlight end must come after its start.");
     }
-    const row = await this.engagement.insertHighlight({ pageId, userId, ...input });
+    const row = await this.engagement.insertHighlight({
+      pageId,
+      userId,
+      blockId: input.blockId,
+      startOffset: input.startOffset,
+      endOffset: input.endOffset,
+      quote: input.quote,
+      color: input.color,
+    });
     return {
       id: row.id,
       pageId: row.pageId,
@@ -105,6 +117,7 @@ export class EngagementService {
       startOffset: row.startOffset,
       endOffset: row.endOffset,
       quote: row.quote,
+      color: row.color as HighlightColor,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -141,11 +154,15 @@ export class EngagementService {
       if (!parent || parent.pageId !== pageId) throw BadRequest("Invalid parent comment.");
       if (parent.parentId) throw BadRequest("Only one level of nesting is supported.");
     }
+    if (input.anchor && input.anchor.endOffset <= input.anchor.startOffset) {
+      throw BadRequest("Remark anchor end must come after its start.");
+    }
     const row = await this.engagement.insertComment({
       pageId,
       userId,
       parentId: input.parentId ?? null,
       body: input.body,
+      anchor: input.anchor ?? null,
     });
     return toCommentDto(row, []);
   }
@@ -182,6 +199,18 @@ export class EngagementService {
 }
 
 function toCommentDto(row: CommentRow, replies: CommentDto[]): CommentDto {
+  const anchor =
+    row.anchorBlockId !== null &&
+    row.anchorStartOffset !== null &&
+    row.anchorEndOffset !== null &&
+    row.anchorQuote !== null
+      ? {
+          blockId: row.anchorBlockId,
+          startOffset: row.anchorStartOffset,
+          endOffset: row.anchorEndOffset,
+          quote: row.anchorQuote,
+        }
+      : null;
   return {
     id: row.id,
     pageId: row.pageId,
@@ -190,6 +219,7 @@ function toCommentDto(row: CommentRow, replies: CommentDto[]): CommentDto {
     authorAvatarUrl: row.authorAvatarUrl,
     parentId: row.parentId,
     body: row.body,
+    anchor,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt?.toISOString() ?? null,
     deletedAt: row.deletedAt?.toISOString() ?? null,

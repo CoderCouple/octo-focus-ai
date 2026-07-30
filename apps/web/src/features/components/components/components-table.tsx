@@ -7,7 +7,6 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconDotsVertical,
 } from "@tabler/icons-react";
 import {
   flexRender,
@@ -18,7 +17,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { Code2, LayoutGrid, Plus, Rows3, Sparkles } from "lucide-react";
+import { ArrowUpRight, BarChart3, Code2, LayoutGrid, Plus, Rows3, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -52,6 +51,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { GenericAnalyticsSheet } from "@/components/analytics-sheet";
 import { deleteSavedComponentClientApi } from "../api/saved-components-client-api";
 import type { WorkspaceComponentSummary } from "../types";
 import { ComponentsGrid } from "./components-grid";
@@ -78,6 +84,8 @@ export function ComponentsTable({
   const router = useRouter();
   const [rows, setRows] = useState<WorkspaceComponentSummary[]>(initialData);
   const [deleteTarget, setDeleteTarget] =
+    useState<WorkspaceComponentSummary | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] =
     useState<WorkspaceComponentSummary | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
   const [view, setView] = useState<"table" | "cards">("table");
@@ -152,31 +160,55 @@ export function ComponentsTable({
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground size-7"
-                >
-                  <IconDotsVertical className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-36">
-                <DropdownMenuItem asChild>
-                  <Link href={`/component/${row.original.id}`}>Open</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDeleteTarget(row.original)}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <div className="flex items-center justify-end gap-0.5">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                  >
+                    <Link
+                      href={`/component/${row.original.id}`}
+                      aria-label="Open"
+                    >
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() => setAnalyticsTarget(row.original)}
+                    aria-label="Analytics"
+                  >
+                    <BarChart3 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Analytics</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive size-7"
+                    onClick={() => setDeleteTarget(row.original)}
+                    aria-label="Delete"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Delete</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ),
       },
@@ -419,6 +451,24 @@ export function ComponentsTable({
           if (deleteTarget) await handleDelete(deleteTarget);
           setDeleteTarget(null);
         }}
+      />
+      <GenericAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        resource={
+          analyticsTarget
+            ? {
+                id: analyticsTarget.id,
+                title: analyticsTarget.title || "Untitled",
+                visibility: analyticsTarget.visibility ?? null,
+                publicSlug: analyticsTarget.publicSlug ?? null,
+                createdAt: analyticsTarget.createdAt,
+                updatedAt: analyticsTarget.updatedAt,
+              }
+            : null
+        }
+        kindLabel="component"
+        publicPrefix="/p"
       />
     </div>
   );

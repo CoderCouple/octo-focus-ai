@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { generateId } from "@octofocus/shared";
 import { pages } from "./pages";
 import { users } from "./users";
@@ -31,6 +31,18 @@ export const pageComments = pgTable(
       onDelete: "set null",
     }),
     body: text("body").notNull(),
+    /**
+     * Optional text anchor. When all four fields are set, this row is a
+     * "remark" — an in-context annotation on a specific passage inside
+     * the article (like Google Docs comments). When null, the row is a
+     * top-level response shown in the discussion panel at the bottom.
+     * A single table keeps CRUD/permissions/soft-delete consistent for
+     * both flavours.
+     */
+    anchorBlockId: text("anchor_block_id"),
+    anchorStartOffset: integer("anchor_start_offset"),
+    anchorEndOffset: integer("anchor_end_offset"),
+    anchorQuote: text("anchor_quote"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

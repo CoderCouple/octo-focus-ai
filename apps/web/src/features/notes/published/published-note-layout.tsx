@@ -18,19 +18,26 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { PageEngagementSummary } from "@octofocus/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Comment as CommentDto, Highlight, PageEngagementSummary } from "@octofocus/shared";
 import { NotesReadOnly } from "@/features/public/components/notes-readonly";
 import type { PageData } from "@/features/public/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { getPageEngagementApi } from "../api/engagement-api";
+import {
+  getPageEngagementApi,
+  listCommentsApi,
+  listHighlightsApi,
+} from "../api/engagement-api";
 import { collectSections, computeReadingMinutes } from "../lib/derive-published-meta";
-import { TypographyPicker } from "../typography/typography-picker";
 import { useNoteTypography } from "../typography/use-note-typography";
 import { CommentsPanel } from "./comments-panel";
+import { HighlightMenu } from "./highlight-menu";
+import { HighlightOverlay } from "./highlight-overlay";
 import { LeftEngagementRail } from "./left-engagement-rail";
-import { PublishedFooter } from "./published-footer";
+import { ArticleBottomBar, MinimalPageFooter } from "./published-footer";
 import { PublishedHeader } from "./published-header";
+import { RemarkOverlay } from "./remark-overlay";
+import { RemarkPopover } from "./remark-popover";
 import { RightTocRail } from "./right-toc-rail";
 import { ScrollProgressBar } from "./scroll-progress-bar";
 
@@ -46,6 +53,8 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
   const [viewerReady, setViewerReady] = useState(false);
   const [engagement, setEngagement] = useState<PageEngagementSummary>({
     applauseCount: page.applauseCount,
+    upvoteCount: page.upvoteCount,
+    downvoteCount: page.downvoteCount,
     highlightCount: page.highlightCount,
     commentCount: page.commentCount,
     viewCount: page.viewCount,
@@ -80,6 +89,52 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
     };
   }, [page.id, viewerReady]);
 
+  // Highlights — fetched once, mutated locally when the reader adds one.
+  const [highlights, setHighlights] = useState<Highlight[]>([]);
+  useEffect(() => {
+    if (!page.highlightsEnabled) return;
+    let cancelled = false;
+    listHighlightsApi(page.id)
+      .then((rows) => !cancelled && setHighlights(rows))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [page.id, page.highlightsEnabled]);
+
+  // Anchored remarks (comments with an anchor) — rendered inline as
+  // dotted underlines; the non-anchored comments still flow to the
+  // bottom-of-article CommentsPanel.
+  const [anchoredRemarks, setAnchoredRemarks] = useState<CommentDto[]>([]);
+  const [openRemark, setOpenRemark] = useState<{
+    remark: CommentDto;
+    anchor: HTMLElement;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!page.commentsEnabled) return;
+    let cancelled = false;
+    listCommentsApi(page.id)
+      .then((rows) => {
+        if (cancelled) return;
+        const walk = (list: CommentDto[]): CommentDto[] => {
+          const out: CommentDto[] = [];
+          for (const c of list) {
+            if (c.anchor) out.push(c);
+            out.push(...walk(c.replies));
+          }
+          return out;
+        };
+        setAnchoredRemarks(walk(rows));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [page.id, page.commentsEnabled]);
+
+  const articleRef = useRef<HTMLElement | null>(null);
+
   const sections = useMemo(() => collectSections(page.document), [page.document]);
   const readingMinutes = useMemo(() => computeReadingMinutes(page.contentMd), [page.contentMd]);
 
@@ -105,12 +160,11 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
     <div className="bg-background text-foreground min-h-svh">
       <ScrollProgressBar />
 
-      {/* Floating typography picker — top-right of viewport, always accessible. */}
-      <div className="fixed right-4 top-4 z-40 hidden md:block">
-        <TypographyPicker />
-      </div>
+      {/* The reader typography picker + Sign in both live in the shared
+          public layout header (see `_components/public-header-actions.tsx`)
+          so they don't overlap. Nothing floats here anymore. */}
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 pt-24 md:grid-cols-[3rem_minmax(0,1fr)] md:px-10 lg:grid-cols-[3rem_minmax(0,1fr)_16rem]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 pt-12 md:grid-cols-[3rem_minmax(0,1fr)] md:px-10 lg:grid-cols-[3rem_minmax(0,1fr)_16rem]">
         {/* Left rail — sticky, engagement affordances. */}
         <LeftEngagementRail
           pageId={page.id}
@@ -119,12 +173,22 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
           initial={engagement}
           applauseEnabled={page.applauseEnabled}
           highlightsEnabled={page.highlightsEnabled}
+          commentsEnabled={page.commentsEnabled}
+          highlights={highlights}
+          remarks={anchoredRemarks}
         />
 
-        {/* Article body — reader typography applied via style vars. */}
+        {/* Article body — reader typography applied via style vars.
+            `style.maxWidth` reads from --reader-content-width (set by
+            the typography picker's Width control); no hard-coded max-w
+            here or the Tailwind class would win specificity.
+            The `reader-typography` class propagates --font-reader-* into
+            BlockNote's own container. */}
         <article
+          ref={articleRef}
           style={style}
-          className="min-w-0 max-w-[42rem] justify-self-center pb-16"
+          className="reader-typography min-w-0 justify-self-center pb-16"
+          suppressHydrationWarning
         >
           <PublishedHeader
             kicker={kicker}
@@ -135,7 +199,7 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
             publicUrl={publicUrl}
           />
           <div className="prose prose-neutral dark:prose-invert mt-8 max-w-none">
-            <NotesReadOnly initialContent={page.document} />
+            <NotesReadOnly initialContent={page.document} embedded />
           </div>
 
           {page.commentsEnabled ? (
@@ -148,7 +212,7 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
             />
           ) : null}
 
-          <PublishedFooter
+          <ArticleBottomBar
             pageId={page.id}
             authorId={page.createdByUserId}
             authorFirstName="the author"
@@ -166,6 +230,56 @@ export function PublishedNoteLayout({ page, workspaceSlug }: PublishedNoteLayout
           footnote="Select any passage to highlight it — highlights are public and counted."
         />
       </div>
+
+      {/* Highlights UX — read-time overlay + selection-driven creator.
+          Both scope to the article ref so they never trigger on the
+          rails or the footer. */}
+      {page.highlightsEnabled ? (
+        <HighlightOverlay highlights={highlights} scopeRef={articleRef} />
+      ) : null}
+
+      {page.commentsEnabled ? (
+        <>
+          <RemarkOverlay
+            remarks={anchoredRemarks}
+            scopeRef={articleRef}
+            onClick={(remark, anchor) => setOpenRemark({ remark, anchor })}
+          />
+          {openRemark ? (
+            <RemarkPopover
+              remark={openRemark.remark}
+              anchor={openRemark.anchor}
+              onClose={() => setOpenRemark(null)}
+            />
+          ) : null}
+        </>
+      ) : null}
+
+      {(page.highlightsEnabled || page.commentsEnabled) && (
+        <HighlightMenu
+          pageId={page.id}
+          publicUrl={publicUrl}
+          isAuthenticated={!!viewer}
+          scopeRef={articleRef}
+          onHighlightCreated={(h) => {
+            setHighlights((prev) => [...prev, h]);
+            setEngagement((prev) => ({
+              ...prev,
+              highlightCount: prev.highlightCount + 1,
+            }));
+          }}
+          onRemarkCreated={(c) => {
+            setAnchoredRemarks((prev) => (c.anchor ? [...prev, c] : prev));
+            setEngagement((prev) => ({
+              ...prev,
+              commentCount: prev.commentCount + 1,
+            }));
+          }}
+        />
+      )}
+
+      {/* Edge-to-edge bottom bar — mirrors the header's chrome. */}
+      <MinimalPageFooter />
     </div>
   );
 }

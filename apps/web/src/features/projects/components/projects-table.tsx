@@ -7,8 +7,8 @@ import {
   IconChevronRight,
   IconChevronsLeft,
   IconChevronsRight,
-  IconDotsVertical,
 } from "@tabler/icons-react";
+import { ArrowUpRight, BarChart3, Trash2 } from "lucide-react";
 import {
   flexRender,
   getCoreRowModel,
@@ -64,6 +64,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { GenericAnalyticsSheet } from "@/components/analytics-sheet";
 import { useDeleteProject, useProjects, useRenameProject } from "../hooks/use-projects";
 import { projectStatusLabel } from "../lib/derive-projects-stats";
 import type { Project } from "../types";
@@ -104,6 +111,7 @@ export function ProjectsTable({
   // platform `confirm()` so users have to re-type the project name
   // before the destructive action fires.
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [analyticsTarget, setAnalyticsTarget] = useState<Project | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("updated-desc");
   const sorting = useMemo(
@@ -183,45 +191,61 @@ export function ProjectsTable({
         header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground size-7">
-                  <IconDotsVertical className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-32">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setRenameTarget(row.original);
-                    setDraft(row.original.name);
-                  }}
-                >
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={`/project/${row.original.id}`}
-                    onClick={() =>
-                      track(EVENTS.PROJECTS_OPEN, {
-                        project_id: row.original.id,
-                        from: "table_menu",
-                      })
-                    }
+          <div className="flex items-center justify-end gap-0.5">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
                   >
-                    Open
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDeleteTarget(row.original)}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <Link
+                      href={`/project/${row.original.id}`}
+                      aria-label="Open"
+                      onClick={() =>
+                        track(EVENTS.PROJECTS_OPEN, {
+                          project_id: row.original.id,
+                          from: "table_icon",
+                        })
+                      }
+                    >
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() => setAnalyticsTarget(row.original)}
+                    aria-label="Analytics"
+                  >
+                    <BarChart3 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Analytics</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-destructive size-7"
+                    onClick={() => setDeleteTarget(row.original)}
+                    aria-label="Delete"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Delete</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         ),
         meta: { width: "w-12" },
@@ -486,6 +510,24 @@ export function ProjectsTable({
             });
           });
         }}
+      />
+      <GenericAnalyticsSheet
+        open={analyticsTarget !== null}
+        onOpenChange={(o) => !o && setAnalyticsTarget(null)}
+        resource={
+          analyticsTarget
+            ? {
+                id: analyticsTarget.id,
+                title: analyticsTarget.name,
+                visibility: analyticsTarget.visibility ?? null,
+                publicSlug: analyticsTarget.publicSlug ?? null,
+                createdAt: analyticsTarget.createdAt,
+                updatedAt: analyticsTarget.updatedAt,
+              }
+            : null
+        }
+        kindLabel="project"
+        publicPrefix="/p"
       />
     </div>
   );
