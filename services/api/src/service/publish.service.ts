@@ -61,6 +61,14 @@ export class PublishService {
         patch.visibility === "private"
           ? existing.publishedAt
           : existing.publishedAt ?? now,
+      // Page-only reader toggles; ignored on canvas / project.
+      ...(kind === "page"
+        ? {
+            commentsEnabled: patch.commentsEnabled,
+            applauseEnabled: patch.applauseEnabled,
+            highlightsEnabled: patch.highlightsEnabled,
+          }
+        : {}),
     };
 
     const row = await this.writeBack(kind, id, updates);
@@ -205,11 +213,36 @@ export class PublishService {
       publicSlug: string;
       publishedAt: Date | null;
       lastPublishedAt: Date | null;
+      commentsEnabled?: boolean;
+      applauseEnabled?: boolean;
+      highlightsEnabled?: boolean;
     },
   ) {
-    const patch = { ...updates, updatedAt: new Date() };
-    if (kind === "project") return this.projectsRepo.updateById(id, patch);
-    if (kind === "page") return this.pagesRepo.updateById(id, patch);
-    return this.canvasesRepo.updateById(id, patch);
+    const stamp = { updatedAt: new Date() };
+    if (kind === "project") {
+      const {
+        commentsEnabled: _c,
+        applauseEnabled: _a,
+        highlightsEnabled: _h,
+        ...projectPatch
+      } = updates;
+      return this.projectsRepo.updateById(id, { ...projectPatch, ...stamp });
+    }
+    if (kind === "page") {
+      // Only pass toggles when the caller specified them; undefined would
+      // otherwise wipe the previous value on partial updates.
+      const pagePatch: Record<string, unknown> = { ...updates, ...stamp };
+      if (updates.commentsEnabled === undefined) delete pagePatch.commentsEnabled;
+      if (updates.applauseEnabled === undefined) delete pagePatch.applauseEnabled;
+      if (updates.highlightsEnabled === undefined) delete pagePatch.highlightsEnabled;
+      return this.pagesRepo.updateById(id, pagePatch);
+    }
+    const {
+      commentsEnabled: _c,
+      applauseEnabled: _a,
+      highlightsEnabled: _h,
+      ...canvasPatch
+    } = updates;
+    return this.canvasesRepo.updateById(id, { ...canvasPatch, ...stamp });
   }
 }

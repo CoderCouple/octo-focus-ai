@@ -13,7 +13,9 @@ import { ComponentResourceModule } from "./component-resource.module";
 import { ComponentsModule } from "./components.module";
 import { CompositionsModule } from "./compositions.module";
 import { DeepgramModule } from "./deepgram.module";
+import { EngagementModule } from "./engagement.module";
 import { FigureResourceModule } from "./figure-resource.module";
+import { FollowsModule } from "./follows.module";
 import { HealthModule } from "./health.module";
 import { MeModule } from "./me.module";
 import { MeetingsModule } from "./meetings.module";
@@ -54,6 +56,8 @@ import { WorkspacesModule } from "./workspaces.module";
     AiRunsModule,
     AuditModule,
     CliTokensModule,
+    EngagementModule,
+    FollowsModule,
   ],
   providers: [ChangeEventsService, PermissionsService, SlugService, EmailService],
   exports: [ChangeEventsService, PermissionsService, SlugService, EmailService],

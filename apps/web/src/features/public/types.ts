@@ -13,6 +13,7 @@ export interface ProjectData {
 export interface PageData {
   id: string;
   projectId: string;
+  createdByUserId: string;
   title: string;
   document: unknown;
   contentMd: string;
@@ -21,6 +22,13 @@ export interface PageData {
   publishedAt: string | null;
   lastPublishedAt: string | null;
   settings: { font?: "sans" | "serif" | "mono"; lineWidth?: string };
+  applauseCount: number;
+  highlightCount: number;
+  commentCount: number;
+  viewCount: number;
+  commentsEnabled: boolean;
+  applauseEnabled: boolean;
+  highlightsEnabled: boolean;
 }
 
 export interface CanvasData {

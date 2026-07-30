@@ -336,6 +336,14 @@ export const ChangeEventSchema = z.object({
 
 export const PublishUpdateSchema = z.object({
   visibility: VisibilitySchema,
+  /**
+   * Per-page publish toggles (notes only — canvases/etc ignore them).
+   * All default true when omitted so existing publish flows keep
+   * behaving the way they did before the redesign.
+   */
+  commentsEnabled: z.boolean().optional(),
+  applauseEnabled: z.boolean().optional(),
+  highlightsEnabled: z.boolean().optional(),
 });
 
 export const PublishedResourceSchema = z.object({
@@ -456,9 +464,26 @@ export type CanvasAssetFormat = z.infer<typeof CanvasAssetFormatSchema>;
 export type CanvasAssetCreate = z.infer<typeof CanvasAssetCreateSchema>;
 export type CanvasAsset = z.infer<typeof CanvasAssetSchema>;
 
+export const NotesFontFamilySchema = z.enum([
+  "fraunces",
+  "instrument-serif",
+  "georgia",
+  "inter",
+  "geist",
+]);
+export const NotesFontSizeSchema = z.enum(["sm", "md", "lg", "xl"]);
+export const NotesLineHeightSchema = z.enum(["compact", "normal", "relaxed"]);
+
+export type NotesFontFamily = z.infer<typeof NotesFontFamilySchema>;
+export type NotesFontSize = z.infer<typeof NotesFontSizeSchema>;
+export type NotesLineHeight = z.infer<typeof NotesLineHeightSchema>;
+
 export const UserPreferenceSchema = z.object({
   userId: UserIdSchema,
   defaultNotesFont: z.enum(["sans", "serif", "mono"]),
+  notesFontFamily: NotesFontFamilySchema,
+  notesFontSize: NotesFontSizeSchema,
+  notesLineHeight: NotesLineHeightSchema,
   theme: z.enum(["system", "light", "dark"]),
   sendNotificationEmails: z.boolean(),
   createdAt: z.string(),
@@ -467,6 +492,9 @@ export const UserPreferenceSchema = z.object({
 
 export const UserPreferenceUpdateSchema = z.object({
   defaultNotesFont: z.enum(["sans", "serif", "mono"]).optional(),
+  notesFontFamily: NotesFontFamilySchema.optional(),
+  notesFontSize: NotesFontSizeSchema.optional(),
+  notesLineHeight: NotesLineHeightSchema.optional(),
   theme: z.enum(["system", "light", "dark"]).optional(),
   sendNotificationEmails: z.boolean().optional(),
 });
@@ -550,3 +578,102 @@ export type UserPreferenceUpdate = z.infer<typeof UserPreferenceUpdateSchema>;
 export type CliTokenCreate = z.infer<typeof CliTokenCreateSchema>;
 export type CliToken = z.infer<typeof CliTokenSchema>;
 export type CliTokenCreated = z.infer<typeof CliTokenCreatedSchema>;
+
+// =============================================================================
+// Notes engagement — votes, highlights, comments, follows
+// =============================================================================
+
+export const PageHighlightIdSchema = prefixedId(ID_PREFIXES.pageHighlight);
+export const PageCommentIdSchema = prefixedId(ID_PREFIXES.pageComment);
+
+/** ±1. Zero would mean "no vote" — use DELETE for that. */
+export const VoteValueSchema = z.union([z.literal(1), z.literal(-1)]);
+
+export const PageVoteInputSchema = z.object({
+  value: VoteValueSchema,
+});
+
+export const PageEngagementSummarySchema = z.object({
+  applauseCount: z.number().int(),
+  highlightCount: z.number().int(),
+  commentCount: z.number().int(),
+  viewCount: z.number().int(),
+  /** null when the reader isn't authenticated. */
+  currentUserVote: VoteValueSchema.nullable(),
+});
+
+export const HighlightCreateSchema = z.object({
+  blockId: z.string().min(1).max(120),
+  startOffset: z.number().int().min(0),
+  endOffset: z.number().int().min(1),
+  quote: z.string().min(1).max(2000),
+});
+
+export const HighlightSchema = z.object({
+  id: PageHighlightIdSchema,
+  pageId: PageIdSchema,
+  userId: UserIdSchema,
+  blockId: z.string(),
+  startOffset: z.number().int(),
+  endOffset: z.number().int(),
+  quote: z.string(),
+  createdAt: z.string(),
+});
+
+export const CommentCreateSchema = z.object({
+  body: z.string().min(1).max(4000),
+  parentId: PageCommentIdSchema.optional(),
+});
+
+export const CommentUpdateSchema = z.object({
+  body: z.string().min(1).max(4000),
+});
+
+export const CommentSchema: z.ZodType<{
+  id: string;
+  pageId: string;
+  userId: string;
+  authorName: string;
+  authorAvatarUrl: string | null;
+  parentId: string | null;
+  body: string;
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+  replies: Array<z.infer<typeof CommentSchema>>;
+}> = z.lazy(() =>
+  z.object({
+    id: PageCommentIdSchema,
+    pageId: PageIdSchema,
+    userId: UserIdSchema,
+    authorName: z.string(),
+    authorAvatarUrl: z.string().nullable(),
+    parentId: PageCommentIdSchema.nullable(),
+    body: z.string(),
+    createdAt: z.string(),
+    editedAt: z.string().nullable(),
+    deletedAt: z.string().nullable(),
+    replies: z.array(CommentSchema),
+  }),
+);
+
+export const UserProfileSchema = z.object({
+  id: UserIdSchema,
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  bio: z.string().nullable(),
+  followerCount: z.number().int(),
+  followingCount: z.number().int(),
+  /** null when viewer isn't logged in. */
+  isFollowedByViewer: z.boolean().nullable(),
+});
+
+export type PageVoteInput = z.infer<typeof PageVoteInputSchema>;
+export type VoteValue = z.infer<typeof VoteValueSchema>;
+export type PageEngagementSummary = z.infer<typeof PageEngagementSummarySchema>;
+export type HighlightCreate = z.infer<typeof HighlightCreateSchema>;
+export type Highlight = z.infer<typeof HighlightSchema>;
+export type CommentCreate = z.infer<typeof CommentCreateSchema>;
+export type CommentUpdate = z.infer<typeof CommentUpdateSchema>;
+export type Comment = z.infer<typeof CommentSchema>;
+export type UserProfile = z.infer<typeof UserProfileSchema>;

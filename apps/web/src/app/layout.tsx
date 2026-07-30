@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { DeadPlaceholderShim } from "@/components/dead-placeholder-shim";
+import { READER_FONT_VARIABLES } from "@/features/notes/typography/fonts";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
@@ -20,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={READER_FONT_VARIABLES}>
       <body className="antialiased">
         <ThemeProvider
           attribute="class"

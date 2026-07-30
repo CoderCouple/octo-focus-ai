@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { generateId } from "@octofocus/shared";
 import { visibilityKind } from "./enums";
@@ -26,6 +26,24 @@ export const pages = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
     lastPublishedAt: timestamp("last_published_at", { withTimezone: true }),
     settings: jsonb("settings").default(sql`'{}'::jsonb`).notNull(),
+    /**
+     * Cached aggregates for the published reader. Kept in sync by the
+     * engagement service on write; a periodic reconciliation job can
+     * re-derive them from the source-of-truth tables if drift is
+     * ever observed. Cheap read → no COUNT(*) on every page load.
+     */
+    applauseCount: integer("applause_count").default(0).notNull(),
+    highlightCount: integer("highlight_count").default(0).notNull(),
+    commentCount: integer("comment_count").default(0).notNull(),
+    viewCount: integer("view_count").default(0).notNull(),
+    /**
+     * Publish-time toggles set from the Share popover. Reader hides the
+     * relevant left-rail affordance and drops the corresponding write
+     * endpoint (server also enforces). Default = everything on.
+     */
+    commentsEnabled: boolean("comments_enabled").default(true).notNull(),
+    applauseEnabled: boolean("applause_enabled").default(true).notNull(),
+    highlightsEnabled: boolean("highlights_enabled").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
