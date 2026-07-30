@@ -42,11 +42,16 @@ export function publishResourceApi(
   kind: ResourceKind,
   id: string,
   visibility: Visibility,
+  toggles?: {
+    commentsEnabled?: boolean;
+    applauseEnabled?: boolean;
+    highlightsEnabled?: boolean;
+  },
 ): Promise<PublishedResource> {
   const endpoint = kind === "project" ? "projects" : kind === "page" ? "pages" : "canvases";
   return clientFetch<PublishedResource>(`/${endpoint}/${id}/publish`, {
     method: "PATCH",
-    body: JSON.stringify({ visibility }),
+    body: JSON.stringify({ visibility, ...(toggles ?? {}) }),
   });
 }
 

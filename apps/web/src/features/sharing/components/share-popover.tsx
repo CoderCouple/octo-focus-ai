@@ -56,6 +56,14 @@ export interface SharePopoverProps {
   initialVisibility: Visibility;
   initialPublicSlug: string | null;
   workspaceSlug: string;
+  /**
+   * Page-only publish toggles — control which reader affordances are
+   * exposed on the /p/… surface. Ignored for canvas / project kinds.
+   * Absent = default true (server-side default).
+   */
+  initialCommentsEnabled?: boolean;
+  initialApplauseEnabled?: boolean;
+  initialHighlightsEnabled?: boolean;
   /** Render trigger as an icon-only button with a tooltip. Used on the canvas toolbar. */
   iconOnly?: boolean;
 }
@@ -403,10 +411,26 @@ function PublishTab(props: SharePopoverProps) {
       : null,
   );
 
+  // Page-only reader toggles. Local state so switching them doesn't
+  // require re-fetching the page; committed on the next `Apply`.
+  const [commentsEnabled, setCommentsEnabled] = useState(props.initialCommentsEnabled ?? true);
+  const [applauseEnabled, setApplauseEnabled] = useState(props.initialApplauseEnabled ?? true);
+  const [highlightsEnabled, setHighlightsEnabled] = useState(
+    props.initialHighlightsEnabled ?? true,
+  );
+  const showToggles = props.resourceKind === "page";
+
   const handleApply = async (next: Visibility) => {
     setBusy(true);
     try {
-      const result = await publishResourceApi(props.resourceKind, props.resourceId, next);
+      const result = await publishResourceApi(
+        props.resourceKind,
+        props.resourceId,
+        next,
+        showToggles
+          ? { commentsEnabled, applauseEnabled, highlightsEnabled }
+          : undefined,
+      );
       setPublished(result);
       setVisibility(next);
       const eventName =
@@ -470,12 +494,60 @@ function PublishTab(props: SharePopoverProps) {
         </Select>
         <Button
           size="sm"
-          disabled={busy || visibility === props.initialVisibility}
+          disabled={
+            busy ||
+            (visibility === props.initialVisibility &&
+              (!showToggles ||
+                (commentsEnabled === (props.initialCommentsEnabled ?? true) &&
+                  applauseEnabled === (props.initialApplauseEnabled ?? true) &&
+                  highlightsEnabled === (props.initialHighlightsEnabled ?? true))))
+          }
           onClick={() => handleApply(visibility)}
         >
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : "Apply"}
         </Button>
       </div>
+
+      {showToggles ? (
+        <div className="space-y-2 border-t pt-3">
+          <div className="text-muted-foreground text-[10px] font-medium uppercase tracking-wider">
+            Reader controls
+          </div>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="text-foreground">Applause</div>
+              <div className="text-muted-foreground">Upvote/downvote in the left rail.</div>
+            </div>
+            <Switch
+              checked={applauseEnabled}
+              onCheckedChange={setApplauseEnabled}
+              aria-label="Enable applause"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="text-foreground">Highlights</div>
+              <div className="text-muted-foreground">Public quotes readers pin to passages.</div>
+            </div>
+            <Switch
+              checked={highlightsEnabled}
+              onCheckedChange={setHighlightsEnabled}
+              aria-label="Enable highlights"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="text-foreground">Comments</div>
+              <div className="text-muted-foreground">Discussion thread below the article.</div>
+            </div>
+            <Switch
+              checked={commentsEnabled}
+              onCheckedChange={setCommentsEnabled}
+              aria-label="Enable comments"
+            />
+          </label>
+        </div>
+      ) : null}
 
       {published && published.visibility !== "private" ? (
         <div className="bg-accent/30 flex items-center gap-1.5 rounded px-2 py-1.5 text-xs">

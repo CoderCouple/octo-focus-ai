@@ -2,15 +2,17 @@
 
 import { ArrowLeft, Code2, FileText, Focus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { PageSettings } from "@octofocus/shared";
 import { EditableTitle } from "@/components/editable-title";
-import { FontPicker, type NoteFont } from "@/components/font-picker";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SharePopover, type Visibility } from "@/features/sharing";
-import { updateNoteClientApi, updateNoteSettingsApi } from "../api/notes-client-api";
+import { updateNoteClientApi } from "../api/notes-client-api";
+import { collectSections, computeReadingMinutes, countFigures, countSources, metadataLine } from "../lib/derive-published-meta";
+import { TypographyPicker } from "../typography/typography-picker";
+import { useNoteTypography } from "../typography/use-note-typography";
 import { NotesEditor } from "./notes-editor";
 import type { NotesEditorHandle } from "./notes-editor-impl";
 
@@ -54,7 +56,7 @@ interface NotesPaneProps {
 export function NotesPane({
   pageId,
   initialContent,
-  initialSettings,
+  initialSettings: _initialSettings,
   noteTitle,
   initialVisibility,
   initialPublicSlug,
@@ -64,10 +66,8 @@ export function NotesPane({
   onEditorReady,
 }: NotesPaneProps) {
   const [raw, setRaw] = useState(false);
-  const [font, setFont] = useState<NoteFont>(
-    (initialSettings.font as NoteFont | undefined) ?? "sans",
-  );
   const [title, setTitle] = useState(noteTitle ?? "");
+  const { style: typographyStyle } = useNoteTypography();
 
   const handleRename = async (next: string) => {
     setTitle(next);
@@ -78,13 +78,24 @@ export function NotesPane({
     }
   };
 
-  const handleFontChange = async (next: NoteFont) => {
-    setFont(next);
-    // Fire-and-forget; the UI is already optimistic. Errors surface in console.
-    void updateNoteSettingsApi(pageId, { ...initialSettings, font: next }).catch((err) => {
-      console.error("Failed to persist font", err);
-    });
-  };
+  // Live metadata line — recomputes from the initial content only
+  // (autosaved edits refresh on next load). Cheap; a full recompute per
+  // keystroke isn't warranted.
+  const metaLine = useMemo(() => {
+    const figures = countFigures(initialContent);
+    // For markdown-derived counts we'd need contentMd; fall back to
+    // heading-derived section count as a proxy for "sources" until we
+    // pipe contentMd through.
+    const sections = collectSections(initialContent).length;
+    return metadataLine({ kind: "Research", figures, sources: sections });
+  }, [initialContent]);
+
+  const readingMinutes = useMemo(() => {
+    // Editor has no contentMd handy — approximate with 220wpm from the
+    // rough text projection: joins every string in the document.
+    const flat = JSON.stringify(initialContent ?? "");
+    return computeReadingMinutes(flat);
+  }, [initialContent]);
 
   const canShare =
     initialVisibility !== undefined && workspaceSlug !== undefined && noteTitle !== undefined;
@@ -116,7 +127,7 @@ export function NotesPane({
           <div className="text-muted-foreground text-xs font-medium">Notes</div>
         )}
         <div className="ml-auto flex items-center gap-1">
-          <FontPicker value={font} onChange={handleFontChange} />
+          <TypographyPicker />
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
@@ -146,7 +157,22 @@ export function NotesPane({
           ) : null}
         </div>
       </header>
-      <div className="flex-1 overflow-hidden" data-notes-font={font}>
+      <div className="flex-1 overflow-auto" style={typographyStyle}>
+        {!raw && noteTitle !== undefined ? (
+          <div className="mx-auto max-w-[42rem] px-6 pb-2 pt-8 md:px-10">
+            <h1
+              className="text-foreground text-3xl font-bold leading-tight tracking-tight md:text-4xl"
+              style={{ fontFamily: "var(--font-reader-family)" }}
+            >
+              {title || "Untitled note"}
+            </h1>
+            {metaLine ? (
+              <p className="text-muted-foreground mt-2 text-xs">
+                {metaLine} · {readingMinutes} min read
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <NotesEditor
           pageId={pageId}
           initialContent={initialContent}
