@@ -83,6 +83,7 @@ const config: ExpoConfig = {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    webUrl: process.env.EXPO_PUBLIC_WEB_URL,
     // Populated by `eas init`. Present in EAS builds via env; local dev
     // ignores it.
     eas: process.env.EAS_PROJECT_ID

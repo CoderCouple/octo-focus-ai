@@ -20,6 +20,8 @@ import { EditableTitle } from "@/components/editable-title";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useIsMobileEmbed } from "@/features/embed/use-embed-mode";
+import { postToRn } from "@/features/embed/rn-bridge";
 import {
   createSavedFigureClientApi,
   updateSavedFigureClientApi,
@@ -369,10 +371,18 @@ export function CanvasPane({
     if (!result.success) toast.error(result.message);
   };
 
+  const isMobileEmbed = useIsMobileEmbed();
+  const effectiveCloseHref = isMobileEmbed ? undefined : closeHref;
+  // Keep the RN nav bar title in sync inside the WebView shell.
+  useEffect(() => {
+    if (!title) return;
+    postToRn("title", { title });
+  }, [title]);
+
   return (
     <div className="flex h-full flex-col">
       <header className="bg-card flex h-10 shrink-0 items-center gap-2 border-b px-2">
-        {closeHref ? (
+        {effectiveCloseHref ? (
           <div className="-ml-1 flex shrink-0 items-center gap-1">
             <Link
               href="/workspace/projects"
@@ -382,7 +392,7 @@ export function CanvasPane({
               <Focus className="size-3.5" />
             </Link>
             <Link
-              href={closeHref}
+              href={effectiveCloseHref}
               aria-label="Back"
               className="hover:bg-accent text-muted-foreground grid size-7 place-items-center rounded"
             >

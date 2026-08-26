@@ -36,7 +36,7 @@ export default async function FocusComposerPage({ params }: PageProps) {
       <FocusDwellTracker resource="composer" resourceId={composition.id} />
       <header className="bg-card flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
         <div className="flex items-center gap-3">
-          <div className="-ml-1 flex shrink-0 items-center gap-1">
+          <div className="hide-in-mobile-embed -ml-1 flex shrink-0 items-center gap-1">
             <Link
               href="/workspace/composer"
               aria-label="OctoFocusAI"
