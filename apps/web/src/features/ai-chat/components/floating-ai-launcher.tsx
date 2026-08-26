@@ -2,6 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
+import { useIsMobileEmbed } from "@/features/embed/use-embed-mode";
 import { AiChatPanel } from "./ai-chat-panel";
 
 type ResourceKind = "note" | "canvas" | "project";
@@ -25,6 +26,12 @@ export function FloatingAiLauncher({
   resourceTitle,
 }: FloatingAiLauncherProps) {
   const [open, setOpen] = useState(false);
+  const isMobileEmbed = useIsMobileEmbed();
+
+  // The mobile shell hosts its own AI entry (or will) — the floating
+  // button is a big fixed rectangle that clobbers the small viewport
+  // and overlaps the on-screen keyboard.
+  if (isMobileEmbed) return null;
 
   return (
     <>

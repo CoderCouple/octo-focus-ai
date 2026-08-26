@@ -1,22 +1,29 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EmbeddedWebView } from "@/components/embedded-web-view";
 import { useNote } from "@/features/notes/api";
 
 /**
- * Note read screen. v1 renders the markdown source (`contentMd`) as
- * scrollable text so we can validate the read path end-to-end without
- * depending on the still-in-review BlockNote-in-DOM spike. When the
- * spike lands + custom blocks are extracted into a shared package,
- * this screen swaps the plain-text view for the block editor.
+ * Note reader/editor. The native shell owns the nav bar (back button,
+ * title); the actual BlockNote editor is hosted in a WebView pointing
+ * at the web app's focus route. This matches Notion's iOS/Android
+ * model: DOM-based editor code stays in one place, native chrome wraps
+ * it for a first-class feel.
  */
-export default function NoteReadScreen() {
+export default function NoteScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const noteQuery = useNote(id);
+  // Live title from the web editor via the RN bridge — takes precedence
+  // over the initial API-fetched title so a rename in-editor updates
+  // the nav bar immediately (no pull-to-refresh required).
+  const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const title = liveTitle ?? noteQuery.data?.title ?? "Note";
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-background">
       <View className="border-border/60 flex flex-row items-center gap-3 border-b px-5 py-3">
         <Pressable
           onPress={() => router.back()}
@@ -28,40 +35,10 @@ export default function NoteReadScreen() {
           className="text-foreground flex-1 text-base font-medium"
           numberOfLines={1}
         >
-          {noteQuery.data?.title || "Note"}
+          {title}
         </Text>
       </View>
-
-      {noteQuery.isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#fafafa" />
-        </View>
-      ) : noteQuery.error ? (
-        <View className="flex-1 items-center justify-center gap-2 px-6">
-          <Text className="text-foreground text-base">Couldn't load the note.</Text>
-          <Text className="text-muted-foreground text-xs">
-            {(noteQuery.error as Error).message}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
-          <Text className="text-foreground text-2xl font-semibold tracking-tight">
-            {noteQuery.data?.title || "Untitled"}
-          </Text>
-          <Text className="text-foreground/90 mt-4 text-base leading-relaxed">
-            {noteQuery.data?.contentMd || "This note is empty."}
-          </Text>
-          <View className="border-border/60 bg-card mt-8 rounded-xl border p-3">
-            <Text className="text-muted-foreground text-[11px] tracking-wider uppercase">
-              Markdown view
-            </Text>
-            <Text className="text-muted-foreground mt-1 text-xs">
-              Read-only preview. Rich rendering with block support lands in the
-              next release.
-            </Text>
-          </View>
-        </ScrollView>
-      )}
+      <EmbeddedWebView path={`/note/${id}`} onTitleChange={setLiveTitle} />
     </SafeAreaView>
   );
 }

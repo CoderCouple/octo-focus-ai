@@ -1,31 +1,25 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EmbeddedWebView } from "@/components/embedded-web-view";
 import { useCanvas } from "@/features/canvas/api";
 
 /**
- * Canvas detail — read-only metadata only for v1.
- *
- * Real tldraw rendering on mobile is a Phase-2 investment (either a
- * WebView wrapper of the web canvas page for private canvases, or a
- * ground-up Skia rebuild for public / share-link canvases). Neither
- * lands here; this screen tells the user honestly and points them at
- * the web app.
+ * Canvas surface. tldraw is DOM-only, so like the notes editor this
+ * screen hands the pane to a WebView loading `/canvas/{id}` on the web
+ * app. Native nav bar wraps it so back-gesture and title feel first-
+ * class; the tldraw viewport gets the rest of the screen.
  */
-export default function CanvasDetailScreen() {
+export default function CanvasScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const canvasQuery = useCanvas(id);
+  const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const title = liveTitle ?? canvasQuery.data?.title ?? "Canvas";
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-background">
       <View className="border-border/60 flex flex-row items-center gap-3 border-b px-5 py-3">
         <Pressable
           onPress={() => router.back()}
@@ -37,60 +31,10 @@ export default function CanvasDetailScreen() {
           className="text-foreground flex-1 text-base font-medium"
           numberOfLines={1}
         >
-          {canvasQuery.data?.title || "Canvas"}
+          {title}
         </Text>
       </View>
-
-      {canvasQuery.isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#fafafa" />
-        </View>
-      ) : canvasQuery.error ? (
-        <View className="flex-1 items-center justify-center gap-2 px-6">
-          <Text className="text-foreground text-base">Couldn't load canvas.</Text>
-          <Text className="text-muted-foreground text-xs">
-            {(canvasQuery.error as Error).message}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={canvasQuery.isFetching}
-              onRefresh={() => canvasQuery.refetch()}
-              tintColor="#fafafa"
-            />
-          }
-        >
-          <View className="border-border/60 bg-card rounded-2xl border p-5">
-            <Text className="text-muted-foreground text-[11px] tracking-wider uppercase">
-              Canvas
-            </Text>
-            <Text className="text-foreground mt-1 text-xl font-semibold tracking-tight">
-              {canvasQuery.data?.title}
-            </Text>
-            <Text className="text-muted-foreground mt-3 text-xs">
-              Updated{" "}
-              {canvasQuery.data?.updatedAt
-                ? new Date(canvasQuery.data.updatedAt).toLocaleString()
-                : "—"}
-            </Text>
-          </View>
-
-          <View className="border-border/60 bg-card mt-4 rounded-2xl border p-5">
-            <Text className="text-foreground text-base font-medium">
-              Canvas viewing on mobile is coming
-            </Text>
-            <Text className="text-muted-foreground mt-2 text-sm leading-relaxed">
-              tldraw runs in the browser today. Open this canvas on the web
-              app to view or edit. A native viewer (WebView-hosted for
-              private canvases, Skia-native for public shares) is on the
-              roadmap.
-            </Text>
-          </View>
-        </ScrollView>
-      )}
+      <EmbeddedWebView path={`/canvas/${id}`} onTitleChange={setLiveTitle} />
     </SafeAreaView>
   );
 }

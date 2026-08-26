@@ -2,12 +2,14 @@
 
 import { ArrowLeft, Code2, FileText, Focus } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { PageSettings } from "@octofocus/shared";
 import { EditableTitle } from "@/components/editable-title";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useIsMobileEmbed } from "@/features/embed/use-embed-mode";
+import { postToRn } from "@/features/embed/rn-bridge";
 import { SharePopover, type Visibility } from "@/features/sharing";
 import { updateNoteClientApi } from "../api/notes-client-api";
 import { collectSections, computeReadingMinutes, countFigures, countSources, metadataLine } from "../lib/derive-published-meta";
@@ -68,6 +70,17 @@ export function NotesPane({
   const [raw, setRaw] = useState(false);
   const [title, setTitle] = useState(noteTitle ?? "");
   const { style: typographyStyle } = useNoteTypography();
+  const isMobileEmbed = useIsMobileEmbed();
+  // In the mobile shell the native nav bar owns back + branding, so
+  // the pane's own close link is duplicated chrome.
+  const effectiveCloseHref = isMobileEmbed ? undefined : closeHref;
+
+  // Keep the RN nav bar title in sync with the editor. No-op outside
+  // the WebView shell (postToRn detects the bridge).
+  useEffect(() => {
+    if (!title) return;
+    postToRn("title", { title });
+  }, [title]);
 
   const handleRename = async (next: string) => {
     setTitle(next);
@@ -103,7 +116,7 @@ export function NotesPane({
   return (
     <div className="flex h-full flex-col">
       <header className="bg-card flex h-10 shrink-0 items-center gap-2 border-b px-3">
-        {closeHref ? (
+        {effectiveCloseHref ? (
           <div className="-ml-1 flex shrink-0 items-center gap-1">
             <Link
               href="/workspace/projects"
@@ -113,7 +126,7 @@ export function NotesPane({
               <Focus className="size-3.5" />
             </Link>
             <Link
-              href={closeHref}
+              href={effectiveCloseHref}
               aria-label="Back"
               className="hover:bg-accent text-muted-foreground grid size-7 place-items-center rounded"
             >

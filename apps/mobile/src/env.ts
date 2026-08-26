@@ -10,6 +10,7 @@ type Extra = {
   apiUrl?: string;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
+  webUrl?: string;
 };
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
@@ -36,5 +37,9 @@ export const env = {
   SUPABASE_ANON_KEY: require(
     "EXPO_PUBLIC_SUPABASE_ANON_KEY",
     extra.supabaseAnonKey ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  ),
+  WEB_URL: require(
+    "EXPO_PUBLIC_WEB_URL",
+    extra.webUrl ?? process.env.EXPO_PUBLIC_WEB_URL,
   ),
 } as const;

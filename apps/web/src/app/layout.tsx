@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { DeadPlaceholderShim } from "@/components/dead-placeholder-shim";
 import { Toaster } from "@/components/ui/sonner";
+import { EmbedModeBoot } from "@/features/embed/embed-mode-boot";
 import { READER_FONT_VARIABLES } from "@/features/notes/typography/fonts";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
@@ -32,6 +33,7 @@ export default function RootLayout({
         >
           <QueryProvider>
             <DeadPlaceholderShim />
+            <EmbedModeBoot />
             <Suspense fallback={null}>
               <AnalyticsProvider />
             </Suspense>

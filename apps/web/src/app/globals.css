@@ -301,6 +301,16 @@ body {
   font-family: inherit !important;
 }
 
+/* Mobile WebView shell escape hatch. `EmbedModeBoot` sets
+   <html data-embed="mobile"> when the RN shell is hosting us; tag
+   redundant chrome (back buttons, in-app branding, floating buttons
+   the native app already provides) with `.hide-in-mobile-embed` so
+   server components can drop the chrome without needing to become
+   client components just to call the hook. */
+html[data-embed="mobile"] .hide-in-mobile-embed {
+  display: none !important;
+}
+
 /* Jump-to-target flash — added by left-engagement-rail's jumpTo helper
    when the reader clicks a highlight/remark in the popover. Ring + soft
    glow fade out over ~900ms so they can see where they landed. */
